@@ -345,7 +345,7 @@ RETRY_WITHOUT_EOL_2D:
     UNCACHE_STATE();
     return (1);
 }
-#undef SWAP
+/* SWAP is also used by Fax4Decode below; #undef SWAP follows that function */
 
 #define FILL(n, cp)                                                            \
     for (int32_t ifill = 0; ifill < (n); ++ifill)                              \
@@ -1126,3 +1126,146 @@ static void Fax3Cleanup(CCITTFaxContext *sp)
     /* context block freed by ccitt_fax_free() */
 }
 
+/* ------------------------------------------------------------------ */
+/* Group 4 (T.6) decoder                                               */
+/* ------------------------------------------------------------------ */
+
+int Fax4Decode(CCITTFaxContext *sp, uint8_t *buf, tmsize_t occ, uint16_t s)
+{
+    DECLARE_STATE_2D("Fax4Decode");
+    (void)s;
+    if (occ % sp->rowbytes) {
+        ccitt_log(sp, CCITT_LOG_ERROR, module, "Fractional scanlines cannot be read");
+        return -1;
+    }
+    if (CheckReachedCounters(sp, module))
+        return -1;
+    CACHE_STATE();
+    int start = sp->line;
+    while (occ > 0) {
+        a0 = 0;
+        RunLength = 0;
+        pa = thisrun = sp->curruns;
+        pb = sp->refruns;
+        b1 = *pb++;
+        EXPAND2D(EOFG4);
+        if (EOLcnt)
+            goto EOFG4;
+        (*sp->fill)(buf, thisrun, pa, lastx);
+        SETVALUE(0); /* imaginary change for reference */
+        SWAP(uint32_t *, sp->curruns, sp->refruns);
+        buf += sp->rowbytes;
+        occ -= sp->rowbytes;
+        sp->line++;
+        continue;
+    EOFG4:
+        NeedBits16(13, BADG4);
+    BADG4:
+        ClrBits(13);
+        (*sp->fill)(buf, thisrun, pa, lastx);
+        UNCACHE_STATE();
+        return sp->line != start ? 1 : -1;
+    }
+    UNCACHE_STATE();
+    return 1;
+}
+#undef SWAP
+
+/* ------------------------------------------------------------------ */
+/* Group 4 (T.6) encoder                                               */
+/* ------------------------------------------------------------------ */
+
+int Fax4Encode(CCITTFaxContext *sp, uint8_t *bp, tmsize_t cc, uint16_t s)
+{
+    static const char module[] = "Fax4Encode";
+    (void)s;
+    if (cc % sp->rowbytes) {
+        ccitt_log(sp, CCITT_LOG_ERROR, module, "Fractional scanlines cannot be written");
+        return 0;
+    }
+    while (cc > 0) {
+        if (!Fax3Encode2DRow(sp, bp, sp->refline, sp->rowpixels))
+            return 0;
+        memcpy(sp->refline, bp, sp->rowbytes);
+        bp += sp->rowbytes;
+        cc -= sp->rowbytes;
+    }
+    return 1;
+}
+
+int Fax4PostEncode(CCITTFaxContext *sp)
+{
+    /* terminate strip with EOFB (two EOL codes) */
+    Fax3PutBits(sp, EOL, 12);
+    Fax3PutBits(sp, EOL, 12);
+    if (sp->bit != 8)
+        Fax3FlushBits(sp, sp);
+    return 1;
+}
+
+/* ------------------------------------------------------------------ */
+/* Modified Huffman RLE decoder (used for CCITT_RLE and CCITT_RLEW)    */
+/* ------------------------------------------------------------------ */
+
+int Fax3DecodeRLE(CCITTFaxContext *sp, uint8_t *buf, tmsize_t occ, uint16_t s)
+{
+    DECLARE_STATE("Fax3DecodeRLE");
+    int mode = sp->mode;
+    (void)s;
+    if (occ % sp->rowbytes) {
+        ccitt_log(sp, CCITT_LOG_ERROR, module, "Fractional scanlines cannot be read");
+        return -1;
+    }
+    if (CheckReachedCounters(sp, module))
+        return -1;
+    CACHE_STATE();
+    thisrun = sp->curruns;
+    while (occ > 0) {
+        a0 = 0;
+        RunLength = 0;
+        pa = thisrun;
+        EXPAND1D(EOFRLE);
+        (*sp->fill)(buf, thisrun, pa, lastx);
+        /*
+         * Row-end alignment for RLE/RLEW.
+         *
+         * The bit accumulator may have pre-fetched 0, 1, or 2 bytes beyond
+         * the logical end of the row's codes.  We must flush it entirely and
+         * re-position the raw stream pointer at the next aligned boundary.
+         *
+         * BitsAvail is always a multiple of 8 here because EXPAND1D only
+         * loads bytes (NeedBits8/16), so pre-fetched data is always whole bytes.
+         */
+        if (mode & (CCITT_MODE_BYTEALIGN | CCITT_MODE_WORDALIGN)) {
+            /* Un-consume any pre-fetched bytes still sitting in the accumulator */
+            int prefetched = BitsAvail / 8;
+            sp->rawcc -= (tmsize_t)((uint8_t *)cp - sp->rawcp);
+            sp->rawcp  = (uint8_t *)cp;
+            sp->rawcp -= prefetched;
+            sp->rawcc += prefetched;
+            BitsAvail = 0;
+            BitAcc    = 0;
+
+            if (mode & CCITT_MODE_WORDALIGN) {
+                /* Advance past the pad byte if the stream is at an odd offset */
+                if (((uintptr_t)sp->rawcp & 1) && sp->rawcc > 0) {
+                    sp->rawcp++;
+                    sp->rawcc--;
+                }
+            }
+            /* Re-load the cache */
+            cp = (unsigned char *)sp->rawcp;
+            ep = cp + sp->rawcc;
+        }
+        buf += sp->rowbytes;
+        occ -= sp->rowbytes;
+        sp->line++;
+        continue;
+    EOFRLE:
+        (*sp->fill)(buf, thisrun, pa, lastx);
+        UNCACHE_STATE();
+        return -1;
+    }
+    UNCACHE_STATE();
+    return 1;
+}
