@@ -43,8 +43,8 @@
 #include <stdio.h>
 #include "t4.h"
 #include "fax3.h"
-#include "ccittfax_ctx.h"
-#include "ccittfax.h"
+#include "cf_ctx.h"
+#include "cf.h"
 #define isAligned(p, t) ((((size_t)(p)) & (sizeof(t) - 1)) == 0)
 
 #ifndef EOF_REACHED_COUNT_THRESHOLD
@@ -110,7 +110,7 @@
 /*
  * Setup state for decoding a strip.
  */
-int Fax3PreDecode(CCITTFaxContext *sp, uint16_t s)
+int Fax3PreDecode(ccitt_ctx_t *sp, uint16_t s)
 {
 
     (void)s;
@@ -147,7 +147,7 @@ int Fax3PreDecode(CCITTFaxContext *sp, uint16_t s)
  * overriding the definitions used by the decoder.
  */
 
-static void Fax3Unexpected(const CCITTFaxContext *sp, const char *module,
+static void Fax3Unexpected(const ccitt_ctx_t *sp, const char *module,
                            uint32_t line, uint32_t a0)
 {
     ccitt_log(sp, CCITT_LOG_ERROR, module,
@@ -158,7 +158,7 @@ static void Fax3Unexpected(const CCITTFaxContext *sp, const char *module,
     ++sp->unexpectedReachedCount; \
 } while (0)
 
-static void Fax3Extension(const CCITTFaxContext *sp, const char *module,
+static void Fax3Extension(const ccitt_ctx_t *sp, const char *module,
                           uint32_t line, uint32_t a0)
 {
     ccitt_log(sp, CCITT_LOG_ERROR, module,
@@ -167,7 +167,7 @@ static void Fax3Extension(const CCITTFaxContext *sp, const char *module,
 }
 #define extension(a0) Fax3Extension(sp, module, sp->line, a0)
 
-static void Fax3BadLength(const CCITTFaxContext *sp, const char *module,
+static void Fax3BadLength(const ccitt_ctx_t *sp, const char *module,
                           uint32_t line, uint32_t a0, uint32_t lastx)
 {
     ccitt_log(sp, CCITT_LOG_WARNING, module,
@@ -180,7 +180,7 @@ static void Fax3BadLength(const CCITTFaxContext *sp, const char *module,
     ++sp->eolReachedCount; \
 } while (0)
 
-static void Fax3PrematureEOF(const CCITTFaxContext *sp, const char *module,
+static void Fax3PrematureEOF(const ccitt_ctx_t *sp, const char *module,
                              uint32_t line, uint32_t a0)
 {
     ccitt_log(sp, CCITT_LOG_WARNING, module,
@@ -191,7 +191,7 @@ static void Fax3PrematureEOF(const CCITTFaxContext *sp, const char *module,
     ++sp->eofReachedCount; \
 } while (0)
 
-static void Fax3TryG3WithoutEOL(const CCITTFaxContext *sp, const char *module,
+static void Fax3TryG3WithoutEOL(const ccitt_ctx_t *sp, const char *module,
                                 uint32_t line, uint32_t a0)
 {
     ccitt_log(sp, CCITT_LOG_WARNING, module,
@@ -202,7 +202,7 @@ static void Fax3TryG3WithoutEOL(const CCITTFaxContext *sp, const char *module,
 
 #define Nop
 
-static int CheckReachedCounters(CCITTFaxContext *sp, const char *module)
+static int CheckReachedCounters(ccitt_ctx_t *sp, const char *module)
 {
     if (sp->eofReachedCount >= EOF_REACHED_COUNT_THRESHOLD)
     {
@@ -235,7 +235,7 @@ static int CheckReachedCounters(CCITTFaxContext *sp, const char *module)
  * @param s number of planes (ignored)
  * @returns 1 for success, -1 in case of error
  */
-int Fax3Decode1D(CCITTFaxContext *sp, uint8_t *buf, tmsize_t occ, uint16_t s)
+int Fax3Decode1D(ccitt_ctx_t *sp, uint8_t *buf, tmsize_t occ, uint16_t s)
 {
     DECLARE_STATE("Fax3Decode1D");
     (void)s;
@@ -287,7 +287,7 @@ RETRY_WITHOUT_EOL_1D:
 /*
  * Decode the requested amount of G3 2D-encoded data.
  */
-int Fax3Decode2D(CCITTFaxContext *sp, uint8_t *buf, tmsize_t occ, uint16_t s)
+int Fax3Decode2D(ccitt_ctx_t *sp, uint8_t *buf, tmsize_t occ, uint16_t s)
 {
     DECLARE_STATE_2D("Fax3Decode2D");
     int is1D; /* current line is 1d/2d-encoded */
@@ -478,7 +478,7 @@ void _TIFFFax3fillruns(unsigned char *buf, uint32_t *runs, uint32_t *erun,
  * or not decoding or encoding is being done and whether
  * 1D- or 2D-encoded data is involved.
  */
-int Fax3SetupState(CCITTFaxContext *sp)
+int Fax3SetupState(ccitt_ctx_t *sp)
 {
     static const char module[] = "Fax3SetupState";
     int needsRefLine;
@@ -566,7 +566,7 @@ static const int _msbmask[9] = {0x00, 0x01, 0x03, 0x07, 0x0f,
  * the output stream.  Values are
  * assumed to be at most 16 bits.
  */
-static int Fax3PutBits(CCITTFaxContext *sp, unsigned int bits, unsigned int length)
+static int Fax3PutBits(ccitt_ctx_t *sp, unsigned int bits, unsigned int length)
 {
     unsigned int bit = sp->bit;
     int data = sp->data;
@@ -602,7 +602,7 @@ static int Fax3PutBits(CCITTFaxContext *sp, unsigned int bits, unsigned int leng
  * appropriate table that holds the make-up and
  * terminating codes is supplied.
  */
-static int putspan(CCITTFaxContext *sp, int32_t span, const tableentry *tab)
+static int putspan(ccitt_ctx_t *sp, int32_t span, const tableentry *tab)
 {
     unsigned int bit = sp->bit;
     int data = sp->data;
@@ -650,7 +650,7 @@ static int putspan(CCITTFaxContext *sp, int32_t span, const tableentry *tab)
  * here.  We also handle writing the tag bit for the next
  * scanline when doing 2d encoding.
  */
-static int Fax3PutEOL(CCITTFaxContext *sp)
+static int Fax3PutEOL(ccitt_ctx_t *sp)
 {
     unsigned int bit = sp->bit;
     int data = sp->data;
@@ -692,7 +692,7 @@ static int Fax3PutEOL(CCITTFaxContext *sp)
 /*
  * Reset encoding state at the start of a strip.
  */
-int Fax3PreEncode(CCITTFaxContext *sp, uint16_t s)
+int Fax3PreEncode(ccitt_ctx_t *sp, uint16_t s)
 {
 
     (void)s;
@@ -917,7 +917,7 @@ static inline int32_t find1span(unsigned char *bp, int32_t bs, int32_t be)
  * a sequence of all-white or all-black spans
  * of pixels encoded with Huffman codes.
  */
-static int Fax3Encode1DRow(CCITTFaxContext *sp, unsigned char *bp, uint32_t bits)
+static int Fax3Encode1DRow(ccitt_ctx_t *sp, unsigned char *bp, uint32_t bits)
 {
     int32_t span;
     uint32_t bs = 0;
@@ -964,7 +964,7 @@ static const tableentry vcodes[7] = {
  * 2d-encode a row of pixels.  Consult the CCITT
  * documentation for the algorithm.
  */
-static int Fax3Encode2DRow(CCITTFaxContext *sp, unsigned char *bp, unsigned char *rp,
+static int Fax3Encode2DRow(ccitt_ctx_t *sp, unsigned char *bp, unsigned char *rp,
                            uint32_t bits)
 {
 #define PIXEL(buf, ix) ((((buf)[(ix) >> 3]) >> (7 - ((ix)&7))) & 1)
@@ -1033,7 +1033,7 @@ static int Fax3Encode2DRow(CCITTFaxContext *sp, unsigned char *bp, unsigned char
 /*
  * Encode a buffer of pixels.
  */
-int Fax3Encode(CCITTFaxContext *sp, uint8_t *bp, tmsize_t cc, uint16_t s)
+int Fax3Encode(ccitt_ctx_t *sp, uint8_t *bp, tmsize_t cc, uint16_t s)
 {
     static const char module[] = "Fax3Encode";
     (void)s;
@@ -1082,7 +1082,7 @@ int Fax3Encode(CCITTFaxContext *sp, uint8_t *bp, tmsize_t cc, uint16_t s)
     return (1);
 }
 
-int Fax3PostEncode(CCITTFaxContext *sp)
+int Fax3PostEncode(ccitt_ctx_t *sp)
 {
 
     if (sp->bit != 8)
@@ -1090,7 +1090,7 @@ int Fax3PostEncode(CCITTFaxContext *sp)
     return (1);
 }
 
-static int _Fax3Close(CCITTFaxContext *sp)
+static int _Fax3Close(ccitt_ctx_t *sp)
 {
     if ((sp->mode & CCITT_MODE_NORTC) == 0 && sp->rawcp)
     {
@@ -1110,9 +1110,9 @@ static int _Fax3Close(CCITTFaxContext *sp)
     return 1;
 }
 
-static void Fax3Close(CCITTFaxContext *sp) { _Fax3Close(sp); }
+static void Fax3Close(ccitt_ctx_t *sp) { _Fax3Close(sp); }
 
-static void Fax3Cleanup(CCITTFaxContext *sp)
+static void Fax3Cleanup(ccitt_ctx_t *sp)
 {
 
     assert(sp != 0);
@@ -1123,14 +1123,14 @@ static void Fax3Cleanup(CCITTFaxContext *sp)
     if (sp->refline)
         free(sp->refline);
 
-    /* context block freed by ccitt_fax_free() */
+    /* context block freed by ccitt_free() */
 }
 
 /* ------------------------------------------------------------------ */
 /* Group 4 (T.6) decoder                                               */
 /* ------------------------------------------------------------------ */
 
-int Fax4Decode(CCITTFaxContext *sp, uint8_t *buf, tmsize_t occ, uint16_t s)
+int Fax4Decode(ccitt_ctx_t *sp, uint8_t *buf, tmsize_t occ, uint16_t s)
 {
     DECLARE_STATE_2D("Fax4Decode");
     (void)s;
@@ -1175,7 +1175,7 @@ int Fax4Decode(CCITTFaxContext *sp, uint8_t *buf, tmsize_t occ, uint16_t s)
 /* Group 4 (T.6) encoder                                               */
 /* ------------------------------------------------------------------ */
 
-int Fax4Encode(CCITTFaxContext *sp, uint8_t *bp, tmsize_t cc, uint16_t s)
+int Fax4Encode(ccitt_ctx_t *sp, uint8_t *bp, tmsize_t cc, uint16_t s)
 {
     static const char module[] = "Fax4Encode";
     (void)s;
@@ -1193,7 +1193,7 @@ int Fax4Encode(CCITTFaxContext *sp, uint8_t *bp, tmsize_t cc, uint16_t s)
     return 1;
 }
 
-int Fax4PostEncode(CCITTFaxContext *sp)
+int Fax4PostEncode(ccitt_ctx_t *sp)
 {
     /* terminate strip with EOFB (two EOL codes) */
     Fax3PutBits(sp, EOL, 12);
@@ -1207,7 +1207,7 @@ int Fax4PostEncode(CCITTFaxContext *sp)
 /* Modified Huffman RLE decoder (used for CCITT_RLE and CCITT_RLEW)    */
 /* ------------------------------------------------------------------ */
 
-int Fax3DecodeRLE(CCITTFaxContext *sp, uint8_t *buf, tmsize_t occ, uint16_t s)
+int Fax3DecodeRLE(ccitt_ctx_t *sp, uint8_t *buf, tmsize_t occ, uint16_t s)
 {
     DECLARE_STATE("Fax3DecodeRLE");
     int mode = sp->mode;

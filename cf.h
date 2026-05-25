@@ -1,5 +1,5 @@
-#ifndef CCITTFAX_H
-#define CCITTFAX_H
+#ifndef CCITT_H
+#define CCITT_H
 
 #include <stddef.h>
 #include <stdint.h>
@@ -26,7 +26,7 @@ typedef enum {
     CCITT_G4,
     CCITT_RLE,
     CCITT_RLEW,
-} CCITTVariant;
+} ccitt_variant_t;
 
 /* Mode flags (bitfield).  Defaults are 0 for each. */
 #define CCITT_MODE_NORTC       0x0001  /* G3: omit RTC at end of data */
@@ -45,20 +45,20 @@ typedef enum {
 typedef enum {
     CCITT_LOG_WARNING,
     CCITT_LOG_ERROR,
-} CCITTLogLevel;
+} ccitt_log_level_t;
 
 /*
  * Optional diagnostic callback.  If NULL, diagnostics are suppressed.
- * userdata is whatever was passed to ccitt_fax_init().
+ * userdata is whatever was passed to ccitt_init().
  */
-typedef void (*CCITTLogFn)(void *userdata, CCITTLogLevel level,
+typedef void (*ccitt_log_fn_t)(void *userdata, ccitt_log_level_t level,
                            const char *module, const char *msg);
 
 /* ------------------------------------------------------------------ */
 /* Context                                                              */
 /* ------------------------------------------------------------------ */
 
-typedef struct CCITTFaxContext_s CCITTFaxContext;
+typedef struct ccitt_ctx_s ccitt_ctx_t;
 
 /*
  * Allocate and initialise a codec context.
@@ -74,15 +74,15 @@ typedef struct CCITTFaxContext_s CCITTFaxContext;
  *
  * Returns NULL on allocation failure.
  */
-CCITTFaxContext *ccitt_fax_init(CCITTVariant variant,
+ccitt_ctx_t *ccitt_init(ccitt_variant_t variant,
                                 uint32_t width,
                                 int mode_flags,
                                 int fill_order,
                                 int maxk,
-                                CCITTLogFn logfn,
+                                ccitt_log_fn_t logfn,
                                 void *userdata);
 
-void ccitt_fax_free(CCITTFaxContext *ctx);
+void ccitt_free(ccitt_ctx_t *ctx);
 
 /* ------------------------------------------------------------------ */
 /* Decode                                                               */
@@ -90,13 +90,13 @@ void ccitt_fax_free(CCITTFaxContext *ctx);
 
 /*
  * Prepare context for decoding a new strip/page.
- * Must be called once before the first ccitt_fax_decode_row() of each strip.
+ * Must be called once before the first cfd_row() of each strip.
  *
  * src / srclen: compressed input buffer for the entire strip.
  *
  * Returns 0 on error.
  */
-int ccitt_fax_decode_begin(CCITTFaxContext *ctx,
+int cfd_begin(ccitt_ctx_t *ctx,
                            const uint8_t *src, size_t srclen);
 
 /*
@@ -106,7 +106,7 @@ int ccitt_fax_decode_begin(CCITTFaxContext *ctx,
  * Returns  0 at end of input data (clean stop).
  * Returns -1 on decoding error.
  */
-int ccitt_fax_decode_row(CCITTFaxContext *ctx,
+int cfd_row(ccitt_ctx_t *ctx,
                          uint8_t *dst, size_t dstlen);
 
 /* ------------------------------------------------------------------ */
@@ -115,14 +115,14 @@ int ccitt_fax_decode_row(CCITTFaxContext *ctx,
 
 /*
  * Prepare context for encoding a new strip/page.
- * Must be called once before the first ccitt_fax_encode_row().
+ * Must be called once before the first cfc_row().
  *
  * dst / dstlen: output buffer.  Must be large enough for the entire
  * encoded strip; a safe upper bound is 2 * ceil(width/8) * nrows bytes.
  *
  * Returns 0 on error.
  */
-int ccitt_fax_encode_begin(CCITTFaxContext *ctx,
+int cfc_begin(ccitt_ctx_t *ctx,
                            uint8_t *dst, size_t dstlen);
 
 /*
@@ -130,19 +130,19 @@ int ccitt_fax_encode_begin(CCITTFaxContext *ctx,
  *
  * Returns 1 on success, 0 on output buffer overflow, -1 on error.
  */
-int ccitt_fax_encode_row(CCITTFaxContext *ctx,
+int cfc_row(ccitt_ctx_t *ctx,
                          const uint8_t *src, size_t srclen);
 
 /*
  * Finalise encoding (flush RTC / trailing bits).
- * After this call, ccitt_fax_encode_bytes_written() gives the total
- * number of bytes written into the buffer passed to ccitt_fax_encode_begin().
+ * After this call, cfc_bytes_written() gives the total
+ * number of bytes written into the buffer passed to cfc_begin().
  *
  * Returns 1 on success, 0 on output buffer overflow.
  */
-int ccitt_fax_encode_end(CCITTFaxContext *ctx);
+int cfc_end(ccitt_ctx_t *ctx);
 
-/* Bytes written into the encode output buffer after ccitt_fax_encode_end(). */
-size_t ccitt_fax_encode_bytes_written(const CCITTFaxContext *ctx);
+/* Bytes written into the encode output buffer after cfc_end(). */
+size_t cfc_bytes_written(const ccitt_ctx_t *ctx);
 
-#endif /* CCITTFAX_H */
+#endif /* CCITT_H */

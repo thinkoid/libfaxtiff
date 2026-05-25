@@ -3,8 +3,8 @@ CFLAGS  = -std=c11 -Wall -Wextra -Wpedantic -O2 -g
 CFLAGS += -Wmissing-prototypes -Wstrict-prototypes
 
 LIB     = libccittfax.a
-OBJS    = ccittfax.o fax3.o fax3sm.o
-PROGS   = cfax_encode cfax_decode
+OBJS    = cf.o fax3.o fax3sm.o
+PROGS   = cfc cfd
 
 .PHONY: all clean
 
@@ -13,17 +13,17 @@ all: $(LIB) $(PROGS)
 $(LIB): $(OBJS)
 	$(AR) rcs $@ $^
 
-cfax_encode: cfax_encode.o $(LIB)
+cfc: cfc.o $(LIB)
 	$(CC) $(CFLAGS) -o $@ $^
 
-cfax_decode: cfax_decode.o $(LIB)
+cfd: cfd.o $(LIB)
 	$(CC) $(CFLAGS) -o $@ $^
 
-ccittfax.o:   ccittfax.c   ccittfax.h ccittfax_ctx.h ccittfax_types.h fax3.h
-fax3.o:       fax3.c       ccittfax.h ccittfax_ctx.h ccittfax_types.h fax3.h t4.h
-fax3sm.o:     fax3sm.c     fax3.h
-cfax_encode.o: cfax_encode.c ccittfax.h cfax.h
-cfax_decode.o: cfax_decode.c ccittfax.h cfax.h
+cf.o: cf.c cf.h cf_ctx.h cf_types.h fax3.h
+fax3.o: fax3.c cf.h cf_ctx.h cf_types.h fax3.h t4.h
+fax3sm.o: fax3sm.c fax3.h
+cfc.o: cfc.c cf.h cf_file.h
+cfd.o: cfd.c cf.h cf_file.h
 
 clean:
-	rm -f $(OBJS) $(LIB) $(PROGS) cfax_encode.o cfax_decode.o
+	rm -f $(OBJS) $(LIB) $(PROGS) cfc.o cfd.o

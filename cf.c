@@ -1,7 +1,7 @@
 /*
- * ccittfax.c - public API for the standalone CCITT FAX codec.
+ * ccitt.c - public API for the standalone CCITT FAX codec.
  *
- * Implements ccittfax.h.  The actual encode/decode logic lives in fax3.c;
+ * Implements ccitt.h.  The actual encode/decode logic lives in fax3.c;
  * this file owns context lifecycle, the public call sequence, and the
  * diagnostic helper.
  */
@@ -13,27 +13,27 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "ccittfax.h"
-#include "ccittfax_ctx.h"
-#include "ccittfax_types.h"
+#include "cf.h"
+#include "cf_ctx.h"
+#include "cf_types.h"
 #include "fax3.h"
 
 /* ------------------------------------------------------------------ */
 /* Forward declarations for internal functions in fax3.c               */
 /* ------------------------------------------------------------------ */
 
-int Fax3SetupState(CCITTFaxContext *sp);
-int Fax3PreDecode(CCITTFaxContext *sp, uint16_t s);
-int Fax3Decode1D(CCITTFaxContext *sp, uint8_t *buf, tmsize_t occ, uint16_t s);
-int Fax3Decode2D(CCITTFaxContext *sp, uint8_t *buf, tmsize_t occ, uint16_t s);
-int Fax4Decode(CCITTFaxContext *sp, uint8_t *buf, tmsize_t occ, uint16_t s);
-int Fax3DecodeRLE(CCITTFaxContext *sp, uint8_t *buf, tmsize_t occ, uint16_t s);
+int Fax3SetupState(ccitt_ctx_t *sp);
+int Fax3PreDecode(ccitt_ctx_t *sp, uint16_t s);
+int Fax3Decode1D(ccitt_ctx_t *sp, uint8_t *buf, tmsize_t occ, uint16_t s);
+int Fax3Decode2D(ccitt_ctx_t *sp, uint8_t *buf, tmsize_t occ, uint16_t s);
+int Fax4Decode(ccitt_ctx_t *sp, uint8_t *buf, tmsize_t occ, uint16_t s);
+int Fax3DecodeRLE(ccitt_ctx_t *sp, uint8_t *buf, tmsize_t occ, uint16_t s);
 
-int Fax3PreEncode(CCITTFaxContext *sp, uint16_t s);
-int Fax3Encode(CCITTFaxContext *sp, uint8_t *bp, tmsize_t cc, uint16_t s);
-int Fax3PostEncode(CCITTFaxContext *sp);
-int Fax4Encode(CCITTFaxContext *sp, uint8_t *bp, tmsize_t cc, uint16_t s);
-int Fax4PostEncode(CCITTFaxContext *sp);
+int Fax3PreEncode(ccitt_ctx_t *sp, uint16_t s);
+int Fax3Encode(ccitt_ctx_t *sp, uint8_t *bp, tmsize_t cc, uint16_t s);
+int Fax3PostEncode(ccitt_ctx_t *sp);
+int Fax4Encode(ccitt_ctx_t *sp, uint8_t *bp, tmsize_t cc, uint16_t s);
+int Fax4PostEncode(ccitt_ctx_t *sp);
 
 /* ------------------------------------------------------------------ */
 /* Bit-reversal tables (from libtiff/tif_swab.c)                       */
@@ -99,7 +99,7 @@ const unsigned char *ccitt_bit_rev_table(int reversed)
 /* Diagnostic helper                                                    */
 /* ------------------------------------------------------------------ */
 
-void ccitt_log(const CCITTFaxContext *ctx, CCITTLogLevel level,
+void ccitt_log(const ccitt_ctx_t *ctx, ccitt_log_level_t level,
                const char *module, const char *fmt, ...)
 {
     if (!ctx || !ctx->logfn)
@@ -119,15 +119,15 @@ void ccitt_log(const CCITTFaxContext *ctx, CCITTLogLevel level,
 /* Context lifecycle                                                    */
 /* ------------------------------------------------------------------ */
 
-CCITTFaxContext *ccitt_fax_init(CCITTVariant variant,
+ccitt_ctx_t *ccitt_init(ccitt_variant_t variant,
                                 uint32_t width,
                                 int mode_flags,
                                 int fill_order,
                                 int maxk,
-                                CCITTLogFn logfn,
+                                ccitt_log_fn_t logfn,
                                 void *userdata)
 {
-    CCITTFaxContext *sp = calloc(1, sizeof(CCITTFaxContext));
+    ccitt_ctx_t *sp = calloc(1, sizeof(ccitt_ctx_t));
     if (!sp)
         return NULL;
 
@@ -177,7 +177,7 @@ CCITTFaxContext *ccitt_fax_init(CCITTVariant variant,
     return sp;
 }
 
-void ccitt_fax_free(CCITTFaxContext *sp)
+void ccitt_free(ccitt_ctx_t *sp)
 {
     if (!sp)
         return;
@@ -190,7 +190,7 @@ void ccitt_fax_free(CCITTFaxContext *sp)
 /* Decode                                                               */
 /* ------------------------------------------------------------------ */
 
-int ccitt_fax_decode_begin(CCITTFaxContext *sp,
+int cfd_begin(ccitt_ctx_t *sp,
                            const uint8_t *src, size_t srclen)
 {
     assert(sp);
@@ -207,7 +207,7 @@ int ccitt_fax_decode_begin(CCITTFaxContext *sp,
     return Fax3PreDecode(sp, 0);
 }
 
-int ccitt_fax_decode_row(CCITTFaxContext *sp, uint8_t *dst, size_t dstlen)
+int cfd_row(ccitt_ctx_t *sp, uint8_t *dst, size_t dstlen)
 {
     assert(sp);
     if (sp->rawcc <= 0)
@@ -237,7 +237,7 @@ int ccitt_fax_decode_row(CCITTFaxContext *sp, uint8_t *dst, size_t dstlen)
 /* Encode                                                               */
 /* ------------------------------------------------------------------ */
 
-int ccitt_fax_encode_begin(CCITTFaxContext *sp, uint8_t *dst, size_t dstlen)
+int cfc_begin(ccitt_ctx_t *sp, uint8_t *dst, size_t dstlen)
 {
     assert(sp);
     sp->rawcp        = dst;
@@ -248,7 +248,7 @@ int ccitt_fax_encode_begin(CCITTFaxContext *sp, uint8_t *dst, size_t dstlen)
     return Fax3PreEncode(sp, 0);
 }
 
-int ccitt_fax_encode_row(CCITTFaxContext *sp,
+int cfc_row(ccitt_ctx_t *sp,
                          const uint8_t *src, size_t srclen)
 {
     assert(sp);
@@ -265,7 +265,7 @@ int ccitt_fax_encode_row(CCITTFaxContext *sp,
     return ret;
 }
 
-int ccitt_fax_encode_end(CCITTFaxContext *sp)
+int cfc_end(ccitt_ctx_t *sp)
 {
     assert(sp);
     int ret;
@@ -280,7 +280,7 @@ int ccitt_fax_encode_end(CCITTFaxContext *sp)
     return ret;
 }
 
-size_t ccitt_fax_encode_bytes_written(const CCITTFaxContext *sp)
+size_t cfc_bytes_written(const ccitt_ctx_t *sp)
 {
     assert(sp);
     if (!sp->enc_buf_start)

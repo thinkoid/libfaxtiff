@@ -1,5 +1,5 @@
-#ifndef CCITTFAX_TYPES_H
-#define CCITTFAX_TYPES_H
+#ifndef CCITT_TYPES_H
+#define CCITT_TYPES_H
 
 /*
  * Minimal type definitions extracted from tiff.h / tiffiop.h.
@@ -37,4 +37,4 @@ typedef ssize_t tmsize_t;
          ? (t)((v) * (m))                                      \
          : (t)0)
 
-#endif /* CCITTFAX_TYPES_H */
+#endif /* CCITT_TYPES_H */

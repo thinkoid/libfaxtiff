@@ -1,5 +1,5 @@
 /*
- * cfax_encode - encode a raw bitonal image to a .cfax file.
+ * cfc - encode a raw bitonal image to a .cfax file.
  *
  * Input formats accepted:
  *   PBM (P4 binary)   - detected automatically from "P4" header
@@ -7,7 +7,7 @@
  *                       requires -w WIDTH -h HEIGHT on command line
  *
  * Usage:
- *   cfax_encode [options] [input] output.cfax
+ *   cfc [options] [input] output.cfax
  *
  *   -w WIDTH        image width in pixels (required for raw input)
  *   -h HEIGHT       image height in rows  (required for raw input)
@@ -26,8 +26,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "ccittfax.h"
-#include "cfax.h"
+#include "cf.h"
+#include "cf_file.h"
 
 /* ------------------------------------------------------------------ */
 /* Utilities                                                            */
@@ -35,17 +35,17 @@
 
 static void die(const char *msg)
 {
-    fprintf(stderr, "cfax_encode: %s\n", msg);
+    fprintf(stderr, "cfc: %s\n", msg);
     exit(1);
 }
 
 static void die2(const char *msg, const char *detail)
 {
-    fprintf(stderr, "cfax_encode: %s: %s\n", msg, detail);
+    fprintf(stderr, "cfc: %s: %s\n", msg, detail);
     exit(1);
 }
 
-static void log_cb(void *ud, CCITTLogLevel level, const char *module,
+static void log_cb(void *ud, ccitt_log_level_t level, const char *module,
                    const char *msg)
 {
     (void)ud;
@@ -119,7 +119,7 @@ static int read_pbm_header(FILE *f, int *w, int *h)
 static void usage(void)
 {
     fputs(
-        "Usage: cfax_encode [options] [input] output.cfax\n"
+        "Usage: cfc [options] [input] output.cfax\n"
         "\n"
         "  -w WIDTH    image width in pixels (required for raw input)\n"
         "  -h HEIGHT   image height in rows  (required for raw input)\n"
@@ -139,7 +139,7 @@ int main(int argc, char **argv)
     /* Defaults */
     int          opt_width   = 0;
     int          opt_height  = 0;
-    CCITTVariant opt_variant = CCITT_G4;
+    ccitt_variant_t opt_variant = CCITT_G4;
     int          opt_fill    = CCITT_FILL_MSB2LSB;
     int          opt_maxk    = 2;
     int          opt_mode    = 0;
@@ -222,7 +222,7 @@ int main(int argc, char **argv)
 
     if (!is_pbm) {
         if (width <= 0 || height <= 0) {
-            fputs("cfax_encode: -w and -h required for raw (non-PBM) input\n", stderr);
+            fputs("cfc: -w and -h required for raw (non-PBM) input\n", stderr);
             usage();
         }
     }
@@ -237,7 +237,7 @@ int main(int argc, char **argv)
     if (!img) die("out of memory");
 
     if (fread(img, 1, imgbytes, fin) != imgbytes) {
-        fprintf(stderr, "cfax_encode: expected %zu bytes of image data, got less\n",
+        fprintf(stderr, "cfc: expected %zu bytes of image data, got less\n",
                 imgbytes);
         exit(1);
     }
@@ -250,37 +250,37 @@ int main(int argc, char **argv)
     if (!outbuf) die("out of memory for encode buffer");
 
     /* Encode */
-    CCITTFaxContext *ctx = ccitt_fax_init(
+    ccitt_ctx_t *ctx = ccitt_init(
         opt_variant, (uint32_t)width, opt_mode,
         opt_fill, opt_maxk, log_cb, NULL
     );
-    if (!ctx) die("ccitt_fax_init failed");
+    if (!ctx) die("ccitt_init failed");
 
-    if (!ccitt_fax_encode_begin(ctx, outbuf, bufsize))
-        die("ccitt_fax_encode_begin failed");
+    if (!cfc_begin(ctx, outbuf, bufsize))
+        die("cfc_begin failed");
 
     for (int row = 0; row < height; row++) {
-        if (ccitt_fax_encode_row(ctx, img + row * rowbytes, rowbytes) <= 0) {
-            fprintf(stderr, "cfax_encode: encode failed at row %d\n", row);
+        if (cfc_row(ctx, img + row * rowbytes, rowbytes) <= 0) {
+            fprintf(stderr, "cfc: encode failed at row %d\n", row);
             exit(1);
         }
     }
 
-    if (!ccitt_fax_encode_end(ctx))
-        die("ccitt_fax_encode_end failed");
+    if (!cfc_end(ctx))
+        die("cfc_end failed");
 
-    size_t encoded = ccitt_fax_encode_bytes_written(ctx);
-    ccitt_fax_free(ctx);
+    size_t encoded = cfc_bytes_written(ctx);
+    ccitt_free(ctx);
     free(img);
 
     /* Write output */
     FILE *fout = fopen(opt_output, "wb");
     if (!fout) die2("cannot open output", opt_output);
 
-    CfaxHeader hdr;
+    ccitt_file_hdr_t hdr;
     memset(&hdr, 0, sizeof(hdr));
-    write_le32((uint8_t *)&hdr.magic, CFAX_MAGIC);
-    hdr.version    = CFAX_VERSION;
+    write_le32((uint8_t *)&hdr.magic, CCITT_FILE_MAGIC);
+    hdr.version    = CCITT_FILE_VERSION;
     hdr.variant    = (uint8_t)opt_variant;
     hdr.fill_order = (uint8_t)opt_fill;
     hdr.mode_flags = (uint8_t)opt_mode;
@@ -297,7 +297,7 @@ int main(int argc, char **argv)
     free(outbuf);
 
     fprintf(stderr,
-            "cfax_encode: %dx%d px, variant=%d, %zu raw bytes -> %zu encoded bytes"
+            "cfc: %dx%d px, variant=%d, %zu raw bytes -> %zu encoded bytes"
             " (%.1f%% of raw)\n",
             width, height, (int)opt_variant,
             rowbytes * (size_t)height, encoded,

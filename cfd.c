@@ -1,12 +1,12 @@
 /*
- * cfax_decode - decode a .cfax file to a raw bitonal image.
+ * cfd - decode a .cfax file to a raw bitonal image.
  *
  * Output formats:
  *   PBM (P4 binary)   written by default, or when -o has .pbm extension
  *   Raw binary        1bpp packed, ceil(width/8)*height bytes, with -r flag
  *
  * Usage:
- *   cfax_decode [options] input.cfax [output]
+ *   cfd [options] input.cfax [output]
  *
  *   -r         write raw binary (no PBM header); default is PBM P4
  *   input      input .cfax file, or - for stdin
@@ -21,8 +21,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "ccittfax.h"
-#include "cfax.h"
+#include "cf.h"
+#include "cf_file.h"
 
 /* ------------------------------------------------------------------ */
 /* Utilities                                                            */
@@ -30,17 +30,17 @@
 
 static void die(const char *msg)
 {
-    fprintf(stderr, "cfax_decode: %s\n", msg);
+    fprintf(stderr, "cfd: %s\n", msg);
     exit(1);
 }
 
 static void die2(const char *msg, const char *detail)
 {
-    fprintf(stderr, "cfax_decode: %s: %s\n", msg, detail);
+    fprintf(stderr, "cfd: %s: %s\n", msg, detail);
     exit(1);
 }
 
-static void log_cb(void *ud, CCITTLogLevel level, const char *module,
+static void log_cb(void *ud, ccitt_log_level_t level, const char *module,
                    const char *msg)
 {
     (void)ud;
@@ -59,11 +59,11 @@ static uint32_t read_le32(const uint8_t *src)
 static const char *variant_name(uint8_t v)
 {
     switch (v) {
-    case CFAX_G3_1D: return "G3_1D";
-    case CFAX_G3_2D: return "G3_2D";
-    case CFAX_G4:    return "G4";
-    case CFAX_RLE:   return "RLE";
-    case CFAX_RLEW:  return "RLEW";
+    case CCITT_FILE_G3_1D: return "G3_1D";
+    case CCITT_FILE_G3_2D: return "G3_2D";
+    case CCITT_FILE_G4:    return "G4";
+    case CCITT_FILE_RLE:   return "RLE";
+    case CCITT_FILE_RLEW:  return "RLEW";
     default:         return "unknown";
     }
 }
@@ -75,7 +75,7 @@ static const char *variant_name(uint8_t v)
 static void usage(void)
 {
     fputs(
-        "Usage: cfax_decode [options] input.cfax [output]\n"
+        "Usage: cfd [options] input.cfax [output]\n"
         "\n"
         "  -r        write raw binary instead of PBM P4\n"
         "  input     input .cfax file or - for stdin\n"
@@ -116,15 +116,15 @@ int main(int argc, char **argv)
     if (!fin) die2("cannot open input", opt_input);
 
     /* Read and validate header */
-    CfaxHeader hdr;
+    ccitt_file_hdr_t hdr;
     if (fread(&hdr, sizeof(hdr), 1, fin) != 1)
         die("failed to read header");
 
     uint32_t magic = read_le32((uint8_t *)&hdr.magic);
-    if (magic != CFAX_MAGIC)
+    if (magic != CCITT_FILE_MAGIC)
         die("not a .cfax file (bad magic)");
-    if (hdr.version != CFAX_VERSION) {
-        fprintf(stderr, "cfax_decode: unsupported version %u\n", hdr.version);
+    if (hdr.version != CCITT_FILE_VERSION) {
+        fprintf(stderr, "cfd: unsupported version %u\n", hdr.version);
         exit(1);
     }
 
@@ -136,11 +136,11 @@ int main(int argc, char **argv)
         die("header has zero dimensions or data length");
 
     fprintf(stderr,
-            "cfax_decode: %ux%u px, variant=%s, fill=%s, mode=0x%x, "
+            "cfd: %ux%u px, variant=%s, fill=%s, mode=0x%x, "
             "%u encoded bytes\n",
             (unsigned)width, (unsigned)height,
             variant_name(hdr.variant),
-            hdr.fill_order == CFAX_FILL_LSB2MSB ? "lsb" : "msb",
+            hdr.fill_order == CCITT_FILE_FILL_LSB2MSB ? "lsb" : "msb",
             (unsigned)hdr.mode_flags,
             (unsigned)data_bytes);
 
@@ -158,35 +158,35 @@ int main(int argc, char **argv)
     if (!img) die("out of memory");
 
     /* Decode */
-    CCITTFaxContext *ctx = ccitt_fax_init(
-        (CCITTVariant)hdr.variant,
+    ccitt_ctx_t *ctx = ccitt_init(
+        (ccitt_variant_t)hdr.variant,
         width,
         (int)hdr.mode_flags,
         (int)hdr.fill_order,
         (int)hdr.maxk,
         log_cb, NULL
     );
-    if (!ctx) die("ccitt_fax_init failed");
+    if (!ctx) die("ccitt_init failed");
 
-    if (!ccitt_fax_decode_begin(ctx, enc, data_bytes))
-        die("ccitt_fax_decode_begin failed");
+    if (!cfd_begin(ctx, enc, data_bytes))
+        die("cfd_begin failed");
 
     int errors = 0;
     for (uint32_t row = 0; row < height; row++) {
-        int ret = ccitt_fax_decode_row(ctx, img + row * rowbytes, rowbytes);
+        int ret = cfd_row(ctx, img + row * rowbytes, rowbytes);
         if (ret < 0) {
-            fprintf(stderr, "cfax_decode: decode error at row %u\n", (unsigned)row);
+            fprintf(stderr, "cfd: decode error at row %u\n", (unsigned)row);
             errors++;
-            if (errors > 10) { fputs("cfax_decode: too many errors, aborting\n", stderr); break; }
+            if (errors > 10) { fputs("cfd: too many errors, aborting\n", stderr); break; }
         } else if (ret == 0) {
             if (row < height - 1)
-                fprintf(stderr, "cfax_decode: premature end of data at row %u\n",
+                fprintf(stderr, "cfd: premature end of data at row %u\n",
                         (unsigned)row);
             break;
         }
     }
 
-    ccitt_fax_free(ctx);
+    ccitt_free(ctx);
     free(enc);
 
     /* Write output */
