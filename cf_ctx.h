@@ -1,5 +1,5 @@
-#ifndef CCITT_CTX_H
-#define CCITT_CTX_H
+#ifndef CF_CTX_H
+#define CF_CTX_H
 
 /*
  * Internal codec state.  Not part of the public API.
@@ -22,22 +22,22 @@ typedef enum { G3_1D, G3_2D } Ttag;
 /* Combined base + codec state (mirrors Fax3CodecState)                */
 /* ------------------------------------------------------------------ */
 
-typedef struct ccitt_ctx_s {
+typedef struct cf_ctx_s {
     /* --- geometry (set at init, immutable during encode/decode) --- */
     uint32_t        rowpixels;      /* pixels per row */
     tmsize_t        rowbytes;       /* bytes per row = ceil(rowpixels/8) */
 
     /* --- mode (set at init) --- */
     int             rw_mode;        /* 0 = decode, 1 = encode */
-    int             mode;           /* CCITT_MODE_* flags */
-    ccitt_variant_t    variant;
+    int             mode;           /* CF_MODE_* flags */
+    cf_variant_t    variant;
     uint32_t        groupoptions;   /* GROUP3OPT_* bits */
 
     /* --- bit-reversal table pointer (set at init) --- */
     const unsigned char *bitmap;
 
     /* --- diagnostic callback (may be NULL) --- */
-    ccitt_log_fn_t      logfn;
+    cf_log_fn_t      logfn;
     void           *userdata;
 
     /* --- decoder state --- */
@@ -74,38 +74,38 @@ typedef struct ccitt_ctx_s {
     /* --- row counter (for diagnostics) --- */
     int             line;
 
-} ccitt_ctx_s;
-/* ccitt_ctx_t is typedef'd in ccitt.h as struct ccitt_ctx_s */
+} cf_ctx_s;
+/* cf_ctx_t is typedef'd in cf.h as struct cf_ctx_s */
 
 /* ------------------------------------------------------------------ */
 /* Internal helpers used across translation units                      */
 /* ------------------------------------------------------------------ */
 
 /* Emit a diagnostic through the context callback (no-op if logfn == NULL). */
-void ccitt_log(const ccitt_ctx_t *ctx, ccitt_log_level_t level,
+void cf_log(const cf_ctx_t *ctx, cf_log_level_t level,
                const char *module, const char *fmt, ...)
     __attribute__((format(printf, 4, 5)));
 
 /* Allocate and initialise run arrays; returns 0 on failure. */
-int ccitt_setup_runs(ccitt_ctx_t *ctx, int needs_refline);
+int cf_setup_runs(cf_ctx_t *ctx, int needs_refline);
 
 /* Free run arrays and reference line. */
-void ccitt_free_runs(ccitt_ctx_t *ctx);
+void cf_free_runs(cf_ctx_t *ctx);
 
 /* Bit reversal table accessor (implemented in ccitt.c) */
-const unsigned char *ccitt_bit_rev_table(int reversed);
+const unsigned char *cf_bit_rev_table(int reversed);
 
 /* Cross-TU declarations: codec entry points defined in fax3.c */
-int Fax3SetupState(ccitt_ctx_t *sp);
-int Fax3PreDecode(ccitt_ctx_t *sp, uint16_t s);
-int Fax3Decode1D(ccitt_ctx_t *sp, uint8_t *buf, tmsize_t occ, uint16_t s);
-int Fax3Decode2D(ccitt_ctx_t *sp, uint8_t *buf, tmsize_t occ, uint16_t s);
-int Fax4Decode(ccitt_ctx_t *sp, uint8_t *buf, tmsize_t occ, uint16_t s);
-int Fax3DecodeRLE(ccitt_ctx_t *sp, uint8_t *buf, tmsize_t occ, uint16_t s);
-int Fax3PreEncode(ccitt_ctx_t *sp, uint16_t s);
-int Fax3Encode(ccitt_ctx_t *sp, uint8_t *bp, tmsize_t cc, uint16_t s);
-int Fax3PostEncode(ccitt_ctx_t *sp);
-int Fax4Encode(ccitt_ctx_t *sp, uint8_t *bp, tmsize_t cc, uint16_t s);
-int Fax4PostEncode(ccitt_ctx_t *sp);
+int Fax3SetupState(cf_ctx_t *sp);
+int Fax3PreDecode(cf_ctx_t *sp, uint16_t s);
+int Fax3Decode1D(cf_ctx_t *sp, uint8_t *buf, tmsize_t occ, uint16_t s);
+int Fax3Decode2D(cf_ctx_t *sp, uint8_t *buf, tmsize_t occ, uint16_t s);
+int Fax4Decode(cf_ctx_t *sp, uint8_t *buf, tmsize_t occ, uint16_t s);
+int Fax3DecodeRLE(cf_ctx_t *sp, uint8_t *buf, tmsize_t occ, uint16_t s);
+int Fax3PreEncode(cf_ctx_t *sp, uint16_t s);
+int Fax3Encode(cf_ctx_t *sp, uint8_t *bp, tmsize_t cc, uint16_t s);
+int Fax3PostEncode(cf_ctx_t *sp);
+int Fax4Encode(cf_ctx_t *sp, uint8_t *bp, tmsize_t cc, uint16_t s);
+int Fax4PostEncode(cf_ctx_t *sp);
 
-#endif /* CCITT_CTX_H */
+#endif /* CF_CTX_H */

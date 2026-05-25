@@ -110,7 +110,7 @@
 /*
  * Setup state for decoding a strip.
  */
-int Fax3PreDecode(ccitt_ctx_t *sp, uint16_t s)
+int Fax3PreDecode(cf_ctx_t *sp, uint16_t s)
 {
 
     (void)s;
@@ -147,10 +147,10 @@ int Fax3PreDecode(ccitt_ctx_t *sp, uint16_t s)
  * overriding the definitions used by the decoder.
  */
 
-static void Fax3Unexpected(const ccitt_ctx_t *sp, const char *module,
+static void Fax3Unexpected(const cf_ctx_t *sp, const char *module,
                            uint32_t line, uint32_t a0)
 {
-    ccitt_log(sp, CCITT_LOG_ERROR, module,
+    cf_log(sp, CF_LOG_ERROR, module,
               "Bad code word at row %" PRIu32 " (x %" PRIu32 ")", line, a0);
 }
 #define unexpected(table, a0) do { \
@@ -158,19 +158,19 @@ static void Fax3Unexpected(const ccitt_ctx_t *sp, const char *module,
     ++sp->unexpectedReachedCount; \
 } while (0)
 
-static void Fax3Extension(const ccitt_ctx_t *sp, const char *module,
+static void Fax3Extension(const cf_ctx_t *sp, const char *module,
                           uint32_t line, uint32_t a0)
 {
-    ccitt_log(sp, CCITT_LOG_ERROR, module,
+    cf_log(sp, CF_LOG_ERROR, module,
               "Uncompressed data (not supported) at row %" PRIu32
               " (x %" PRIu32 ")", line, a0);
 }
 #define extension(a0) Fax3Extension(sp, module, sp->line, a0)
 
-static void Fax3BadLength(const ccitt_ctx_t *sp, const char *module,
+static void Fax3BadLength(const cf_ctx_t *sp, const char *module,
                           uint32_t line, uint32_t a0, uint32_t lastx)
 {
-    ccitt_log(sp, CCITT_LOG_WARNING, module,
+    cf_log(sp, CF_LOG_WARNING, module,
               "%s at row %" PRIu32 " (got %" PRIu32 ", expected %" PRIu32 ")",
               a0 < lastx ? "Premature EOL" : "Line length mismatch",
               line, a0, lastx);
@@ -180,10 +180,10 @@ static void Fax3BadLength(const ccitt_ctx_t *sp, const char *module,
     ++sp->eolReachedCount; \
 } while (0)
 
-static void Fax3PrematureEOF(const ccitt_ctx_t *sp, const char *module,
+static void Fax3PrematureEOF(const cf_ctx_t *sp, const char *module,
                              uint32_t line, uint32_t a0)
 {
-    ccitt_log(sp, CCITT_LOG_WARNING, module,
+    cf_log(sp, CF_LOG_WARNING, module,
               "Premature EOF at row %" PRIu32 " (x %" PRIu32 ")", line, a0);
 }
 #define prematureEOF(a0) do { \
@@ -191,10 +191,10 @@ static void Fax3PrematureEOF(const ccitt_ctx_t *sp, const char *module,
     ++sp->eofReachedCount; \
 } while (0)
 
-static void Fax3TryG3WithoutEOL(const ccitt_ctx_t *sp, const char *module,
+static void Fax3TryG3WithoutEOL(const cf_ctx_t *sp, const char *module,
                                 uint32_t line, uint32_t a0)
 {
-    ccitt_log(sp, CCITT_LOG_WARNING, module,
+    cf_log(sp, CF_LOG_WARNING, module,
               "G3 data without EOL at row %" PRIu32 " (x %" PRIu32
               "); please check result", line, a0);
 }
@@ -202,25 +202,25 @@ static void Fax3TryG3WithoutEOL(const ccitt_ctx_t *sp, const char *module,
 
 #define Nop
 
-static int CheckReachedCounters(ccitt_ctx_t *sp, const char *module)
+static int CheckReachedCounters(cf_ctx_t *sp, const char *module)
 {
     if (sp->eofReachedCount >= EOF_REACHED_COUNT_THRESHOLD)
     {
-        ccitt_log(sp, CCITT_LOG_ERROR, module,
+        cf_log(sp, CF_LOG_ERROR, module,
                       "End of file (EOF) reached %d times; data may be corrupt.",
                       sp->eofReachedCount);
         return (-1);
     }
     if (sp->eolReachedCount >= EOF_REACHED_COUNT_THRESHOLD)
     {
-        ccitt_log(sp, CCITT_LOG_ERROR, module,
+        cf_log(sp, CF_LOG_ERROR, module,
                       "Bad line length (EOL) reached %d times; data may be corrupt.",
                       sp->eolReachedCount);
         return (-1);
     }
     if (sp->unexpectedReachedCount >= EOF_REACHED_COUNT_THRESHOLD)
     {
-        ccitt_log(sp, CCITT_LOG_ERROR, module,
+        cf_log(sp, CF_LOG_ERROR, module,
                       "Bad code word (unexpected) reached %d times; data may be corrupt.",
                       sp->unexpectedReachedCount);
         return (-1);
@@ -235,13 +235,13 @@ static int CheckReachedCounters(ccitt_ctx_t *sp, const char *module)
  * @param s number of planes (ignored)
  * @returns 1 for success, -1 in case of error
  */
-int Fax3Decode1D(ccitt_ctx_t *sp, uint8_t *buf, tmsize_t occ, uint16_t s)
+int Fax3Decode1D(cf_ctx_t *sp, uint8_t *buf, tmsize_t occ, uint16_t s)
 {
     DECLARE_STATE("Fax3Decode1D");
     (void)s;
     if (occ % sp->rowbytes)
     {
-        ccitt_log(sp, CCITT_LOG_ERROR, module, "Fractional scanlines cannot be read");
+        cf_log(sp, CF_LOG_ERROR, module, "Fractional scanlines cannot be read");
         return (-1);
     }
     if (CheckReachedCounters(sp, module))
@@ -287,14 +287,14 @@ RETRY_WITHOUT_EOL_1D:
 /*
  * Decode the requested amount of G3 2D-encoded data.
  */
-int Fax3Decode2D(ccitt_ctx_t *sp, uint8_t *buf, tmsize_t occ, uint16_t s)
+int Fax3Decode2D(cf_ctx_t *sp, uint8_t *buf, tmsize_t occ, uint16_t s)
 {
     DECLARE_STATE_2D("Fax3Decode2D");
     int is1D; /* current line is 1d/2d-encoded */
     (void)s;
     if (occ % sp->rowbytes)
     {
-        ccitt_log(sp, CCITT_LOG_ERROR, module, "Fractional scanlines cannot be read");
+        cf_log(sp, CF_LOG_ERROR, module, "Fractional scanlines cannot be read");
         return (-1);
     }
     if (CheckReachedCounters(sp, module))
@@ -478,7 +478,7 @@ void _TIFFFax3fillruns(unsigned char *buf, uint32_t *runs, uint32_t *erun,
  * or not decoding or encoding is being done and whether
  * 1D- or 2D-encoded data is involved.
  */
-int Fax3SetupState(ccitt_ctx_t *sp)
+int Fax3SetupState(cf_ctx_t *sp)
 {
     static const char module[] = "Fax3SetupState";
     int needsRefLine;
@@ -486,7 +486,7 @@ int Fax3SetupState(ccitt_ctx_t *sp)
     uint32_t rowpixels = sp->rowpixels;
 
     needsRefLine = ((sp->groupoptions & GROUP3OPT_2DENCODING) ||
-                    sp->variant == CCITT_G4);
+                    sp->variant == CF_G4);
 
     free(sp->runs);
     sp->runs = NULL;
@@ -496,14 +496,14 @@ int Fax3SetupState(ccitt_ctx_t *sp)
         sp->nruns = TIFFSafeMultiply(uint32_t, sp->nruns, 2);
 
     if (sp->nruns == 0 || TIFFSafeMultiply(uint32_t, sp->nruns, 2) == 0) {
-        ccitt_log(sp, CCITT_LOG_ERROR, module,
+        cf_log(sp, CF_LOG_ERROR, module,
                   "Row pixel count overflow (rowpixels %u)", (unsigned)rowpixels);
         return 0;
     }
     sp->runs = (uint32_t *)calloc(
         TIFFSafeMultiply(uint32_t, sp->nruns, 2), sizeof(uint32_t));
     if (sp->runs == NULL) {
-        ccitt_log(sp, CCITT_LOG_ERROR, module, "Out of memory for run arrays");
+        cf_log(sp, CF_LOG_ERROR, module, "Out of memory for run arrays");
         return 0;
     }
     sp->curruns = sp->runs;
@@ -513,7 +513,7 @@ int Fax3SetupState(ccitt_ctx_t *sp)
         free(sp->refline);
         sp->refline = (unsigned char *)malloc(rowbytes);
         if (sp->refline == NULL) {
-            ccitt_log(sp, CCITT_LOG_ERROR, module,
+            cf_log(sp, CF_LOG_ERROR, module,
                       "Out of memory for reference line");
             return 0;
         }
@@ -566,7 +566,7 @@ static const int _msbmask[9] = {0x00, 0x01, 0x03, 0x07, 0x0f,
  * the output stream.  Values are
  * assumed to be at most 16 bits.
  */
-static int Fax3PutBits(ccitt_ctx_t *sp, unsigned int bits, unsigned int length)
+static int Fax3PutBits(cf_ctx_t *sp, unsigned int bits, unsigned int length)
 {
     unsigned int bit = sp->bit;
     int data = sp->data;
@@ -602,7 +602,7 @@ static int Fax3PutBits(ccitt_ctx_t *sp, unsigned int bits, unsigned int length)
  * appropriate table that holds the make-up and
  * terminating codes is supplied.
  */
-static int putspan(ccitt_ctx_t *sp, int32_t span, const tableentry *tab)
+static int putspan(cf_ctx_t *sp, int32_t span, const tableentry *tab)
 {
     unsigned int bit = sp->bit;
     int data = sp->data;
@@ -650,7 +650,7 @@ static int putspan(ccitt_ctx_t *sp, int32_t span, const tableentry *tab)
  * here.  We also handle writing the tag bit for the next
  * scanline when doing 2d encoding.
  */
-static int Fax3PutEOL(ccitt_ctx_t *sp)
+static int Fax3PutEOL(cf_ctx_t *sp)
 {
     unsigned int bit = sp->bit;
     int data = sp->data;
@@ -692,7 +692,7 @@ static int Fax3PutEOL(ccitt_ctx_t *sp)
 /*
  * Reset encoding state at the start of a strip.
  */
-int Fax3PreEncode(ccitt_ctx_t *sp, uint16_t s)
+int Fax3PreEncode(cf_ctx_t *sp, uint16_t s)
 {
 
     (void)s;
@@ -917,7 +917,7 @@ static inline int32_t find1span(unsigned char *bp, int32_t bs, int32_t be)
  * a sequence of all-white or all-black spans
  * of pixels encoded with Huffman codes.
  */
-static int Fax3Encode1DRow(ccitt_ctx_t *sp, unsigned char *bp, uint32_t bits)
+static int Fax3Encode1DRow(cf_ctx_t *sp, unsigned char *bp, uint32_t bits)
 {
     int32_t span;
     uint32_t bs = 0;
@@ -937,11 +937,11 @@ static int Fax3Encode1DRow(ccitt_ctx_t *sp, unsigned char *bp, uint32_t bits)
         if (bs >= bits)
             break;
     }
-    if (sp->mode & (CCITT_MODE_BYTEALIGN | CCITT_MODE_WORDALIGN))
+    if (sp->mode & (CF_MODE_BYTEALIGN | CF_MODE_WORDALIGN))
     {
         if (sp->bit != 8) /* byte-align */
             Fax3FlushBits(sp, sp);
-        if ((sp->mode & CCITT_MODE_WORDALIGN) &&
+        if ((sp->mode & CF_MODE_WORDALIGN) &&
             !isAligned(sp->rawcp, uint16_t))
             Fax3FlushBits(sp, sp);
     }
@@ -964,7 +964,7 @@ static const tableentry vcodes[7] = {
  * 2d-encode a row of pixels.  Consult the CCITT
  * documentation for the algorithm.
  */
-static int Fax3Encode2DRow(ccitt_ctx_t *sp, unsigned char *bp, unsigned char *rp,
+static int Fax3Encode2DRow(cf_ctx_t *sp, unsigned char *bp, unsigned char *rp,
                            uint32_t bits)
 {
 #define PIXEL(buf, ix) ((((buf)[(ix) >> 3]) >> (7 - ((ix)&7))) & 1)
@@ -1033,18 +1033,18 @@ static int Fax3Encode2DRow(ccitt_ctx_t *sp, unsigned char *bp, unsigned char *rp
 /*
  * Encode a buffer of pixels.
  */
-int Fax3Encode(ccitt_ctx_t *sp, uint8_t *bp, tmsize_t cc, uint16_t s)
+int Fax3Encode(cf_ctx_t *sp, uint8_t *bp, tmsize_t cc, uint16_t s)
 {
     static const char module[] = "Fax3Encode";
     (void)s;
     if (cc % sp->rowbytes)
     {
-        ccitt_log(sp, CCITT_LOG_ERROR, module, "Fractional scanlines cannot be written");
+        cf_log(sp, CF_LOG_ERROR, module, "Fractional scanlines cannot be written");
         return (0);
     }
     while (cc > 0)
     {
-        if ((sp->mode & CCITT_MODE_NOEOL) == 0)
+        if ((sp->mode & CF_MODE_NOEOL) == 0)
         {
             if (!Fax3PutEOL(sp))
                 return 0;
@@ -1082,7 +1082,7 @@ int Fax3Encode(ccitt_ctx_t *sp, uint8_t *bp, tmsize_t cc, uint16_t s)
     return (1);
 }
 
-int Fax3PostEncode(ccitt_ctx_t *sp)
+int Fax3PostEncode(cf_ctx_t *sp)
 {
 
     if (sp->bit != 8)
@@ -1090,9 +1090,9 @@ int Fax3PostEncode(ccitt_ctx_t *sp)
     return (1);
 }
 
-static int _Fax3Close(ccitt_ctx_t *sp)
+static int _Fax3Close(cf_ctx_t *sp)
 {
-    if ((sp->mode & CCITT_MODE_NORTC) == 0 && sp->rawcp)
+    if ((sp->mode & CF_MODE_NORTC) == 0 && sp->rawcp)
     {
             unsigned int code = EOL;
         unsigned int length = 12;
@@ -1110,9 +1110,9 @@ static int _Fax3Close(ccitt_ctx_t *sp)
     return 1;
 }
 
-static void Fax3Close(ccitt_ctx_t *sp) { _Fax3Close(sp); }
+static void Fax3Close(cf_ctx_t *sp) { _Fax3Close(sp); }
 
-static void Fax3Cleanup(ccitt_ctx_t *sp)
+static void Fax3Cleanup(cf_ctx_t *sp)
 {
 
     assert(sp != 0);
@@ -1123,19 +1123,19 @@ static void Fax3Cleanup(ccitt_ctx_t *sp)
     if (sp->refline)
         free(sp->refline);
 
-    /* context block freed by ccitt_free() */
+    /* context block freed by cf_free() */
 }
 
 /* ------------------------------------------------------------------ */
 /* Group 4 (T.6) decoder                                               */
 /* ------------------------------------------------------------------ */
 
-int Fax4Decode(ccitt_ctx_t *sp, uint8_t *buf, tmsize_t occ, uint16_t s)
+int Fax4Decode(cf_ctx_t *sp, uint8_t *buf, tmsize_t occ, uint16_t s)
 {
     DECLARE_STATE_2D("Fax4Decode");
     (void)s;
     if (occ % sp->rowbytes) {
-        ccitt_log(sp, CCITT_LOG_ERROR, module, "Fractional scanlines cannot be read");
+        cf_log(sp, CF_LOG_ERROR, module, "Fractional scanlines cannot be read");
         return -1;
     }
     if (CheckReachedCounters(sp, module))
@@ -1175,12 +1175,12 @@ int Fax4Decode(ccitt_ctx_t *sp, uint8_t *buf, tmsize_t occ, uint16_t s)
 /* Group 4 (T.6) encoder                                               */
 /* ------------------------------------------------------------------ */
 
-int Fax4Encode(ccitt_ctx_t *sp, uint8_t *bp, tmsize_t cc, uint16_t s)
+int Fax4Encode(cf_ctx_t *sp, uint8_t *bp, tmsize_t cc, uint16_t s)
 {
     static const char module[] = "Fax4Encode";
     (void)s;
     if (cc % sp->rowbytes) {
-        ccitt_log(sp, CCITT_LOG_ERROR, module, "Fractional scanlines cannot be written");
+        cf_log(sp, CF_LOG_ERROR, module, "Fractional scanlines cannot be written");
         return 0;
     }
     while (cc > 0) {
@@ -1193,7 +1193,7 @@ int Fax4Encode(ccitt_ctx_t *sp, uint8_t *bp, tmsize_t cc, uint16_t s)
     return 1;
 }
 
-int Fax4PostEncode(ccitt_ctx_t *sp)
+int Fax4PostEncode(cf_ctx_t *sp)
 {
     /* terminate strip with EOFB (two EOL codes) */
     Fax3PutBits(sp, EOL, 12);
@@ -1204,16 +1204,16 @@ int Fax4PostEncode(ccitt_ctx_t *sp)
 }
 
 /* ------------------------------------------------------------------ */
-/* Modified Huffman RLE decoder (used for CCITT_RLE and CCITT_RLEW)    */
+/* Modified Huffman RLE decoder (used for CF_RLE and CF_RLEW)    */
 /* ------------------------------------------------------------------ */
 
-int Fax3DecodeRLE(ccitt_ctx_t *sp, uint8_t *buf, tmsize_t occ, uint16_t s)
+int Fax3DecodeRLE(cf_ctx_t *sp, uint8_t *buf, tmsize_t occ, uint16_t s)
 {
     DECLARE_STATE("Fax3DecodeRLE");
     int mode = sp->mode;
     (void)s;
     if (occ % sp->rowbytes) {
-        ccitt_log(sp, CCITT_LOG_ERROR, module, "Fractional scanlines cannot be read");
+        cf_log(sp, CF_LOG_ERROR, module, "Fractional scanlines cannot be read");
         return -1;
     }
     if (CheckReachedCounters(sp, module))
@@ -1236,7 +1236,7 @@ int Fax3DecodeRLE(ccitt_ctx_t *sp, uint8_t *buf, tmsize_t occ, uint16_t s)
          * BitsAvail is always a multiple of 8 here because EXPAND1D only
          * loads bytes (NeedBits8/16), so pre-fetched data is always whole bytes.
          */
-        if (mode & (CCITT_MODE_BYTEALIGN | CCITT_MODE_WORDALIGN)) {
+        if (mode & (CF_MODE_BYTEALIGN | CF_MODE_WORDALIGN)) {
             /* Un-consume any pre-fetched bytes still sitting in the accumulator */
             int prefetched = BitsAvail / 8;
             sp->rawcc -= (tmsize_t)((uint8_t *)cp - sp->rawcp);
@@ -1246,7 +1246,7 @@ int Fax3DecodeRLE(ccitt_ctx_t *sp, uint8_t *buf, tmsize_t occ, uint16_t s)
             BitsAvail = 0;
             BitAcc    = 0;
 
-            if (mode & CCITT_MODE_WORDALIGN) {
+            if (mode & CF_MODE_WORDALIGN) {
                 /* Advance past the pad byte if the stream is at an odd offset */
                 if (((uintptr_t)sp->rawcp & 1) && sp->rawcc > 0) {
                     sp->rawcp++;

@@ -1,7 +1,7 @@
 /*
  * ccitt.c - public API for the standalone CCITT FAX codec.
  *
- * Implements ccitt.h.  The actual encode/decode logic lives in fax3.c;
+ * Implements cf.h.  The actual encode/decode logic lives in fax3.c;
  * this file owns context lifecycle, the public call sequence, and the
  * diagnostic helper.
  */
@@ -22,18 +22,18 @@
 /* Forward declarations for internal functions in fax3.c               */
 /* ------------------------------------------------------------------ */
 
-int Fax3SetupState(ccitt_ctx_t *sp);
-int Fax3PreDecode(ccitt_ctx_t *sp, uint16_t s);
-int Fax3Decode1D(ccitt_ctx_t *sp, uint8_t *buf, tmsize_t occ, uint16_t s);
-int Fax3Decode2D(ccitt_ctx_t *sp, uint8_t *buf, tmsize_t occ, uint16_t s);
-int Fax4Decode(ccitt_ctx_t *sp, uint8_t *buf, tmsize_t occ, uint16_t s);
-int Fax3DecodeRLE(ccitt_ctx_t *sp, uint8_t *buf, tmsize_t occ, uint16_t s);
+int Fax3SetupState(cf_ctx_t *sp);
+int Fax3PreDecode(cf_ctx_t *sp, uint16_t s);
+int Fax3Decode1D(cf_ctx_t *sp, uint8_t *buf, tmsize_t occ, uint16_t s);
+int Fax3Decode2D(cf_ctx_t *sp, uint8_t *buf, tmsize_t occ, uint16_t s);
+int Fax4Decode(cf_ctx_t *sp, uint8_t *buf, tmsize_t occ, uint16_t s);
+int Fax3DecodeRLE(cf_ctx_t *sp, uint8_t *buf, tmsize_t occ, uint16_t s);
 
-int Fax3PreEncode(ccitt_ctx_t *sp, uint16_t s);
-int Fax3Encode(ccitt_ctx_t *sp, uint8_t *bp, tmsize_t cc, uint16_t s);
-int Fax3PostEncode(ccitt_ctx_t *sp);
-int Fax4Encode(ccitt_ctx_t *sp, uint8_t *bp, tmsize_t cc, uint16_t s);
-int Fax4PostEncode(ccitt_ctx_t *sp);
+int Fax3PreEncode(cf_ctx_t *sp, uint16_t s);
+int Fax3Encode(cf_ctx_t *sp, uint8_t *bp, tmsize_t cc, uint16_t s);
+int Fax3PostEncode(cf_ctx_t *sp);
+int Fax4Encode(cf_ctx_t *sp, uint8_t *bp, tmsize_t cc, uint16_t s);
+int Fax4PostEncode(cf_ctx_t *sp);
 
 /* ------------------------------------------------------------------ */
 /* Bit-reversal tables (from libtiff/tif_swab.c)                       */
@@ -90,7 +90,7 @@ static const unsigned char NoBitRevTable[256] = {
 };
 
 /* Called from fax3.c — returns the appropriate byte-reversal lookup table. */
-const unsigned char *ccitt_bit_rev_table(int reversed)
+const unsigned char *cf_bit_rev_table(int reversed)
 {
     return reversed ? BitRevTable : NoBitRevTable;
 }
@@ -99,7 +99,7 @@ const unsigned char *ccitt_bit_rev_table(int reversed)
 /* Diagnostic helper                                                    */
 /* ------------------------------------------------------------------ */
 
-void ccitt_log(const ccitt_ctx_t *ctx, ccitt_log_level_t level,
+void cf_log(const cf_ctx_t *ctx, cf_log_level_t level,
                const char *module, const char *fmt, ...)
 {
     if (!ctx || !ctx->logfn)
@@ -119,15 +119,15 @@ void ccitt_log(const ccitt_ctx_t *ctx, ccitt_log_level_t level,
 /* Context lifecycle                                                    */
 /* ------------------------------------------------------------------ */
 
-ccitt_ctx_t *ccitt_init(ccitt_variant_t variant,
+cf_ctx_t *cf_init(cf_variant_t variant,
                                 uint32_t width,
                                 int mode_flags,
                                 int fill_order,
                                 int maxk,
-                                ccitt_log_fn_t logfn,
+                                cf_log_fn_t logfn,
                                 void *userdata)
 {
-    ccitt_ctx_t *sp = calloc(1, sizeof(ccitt_ctx_t));
+    cf_ctx_t *sp = calloc(1, sizeof(cf_ctx_t));
     if (!sp)
         return NULL;
 
@@ -142,28 +142,28 @@ ccitt_ctx_t *ccitt_init(ccitt_variant_t variant,
     /* Bit reversal: decoder does its own reversal, so for decode we want
      * the reversed table (MSB2LSB storage → LSB2MSB bit order for the FSM).
      * Match libtiff behaviour: reversed = (fill_order != FILLORDER_LSB2MSB). */
-    sp->bitmap = (fill_order == CCITT_FILL_LSB2MSB) ? NoBitRevTable : BitRevTable;
+    sp->bitmap = (fill_order == CF_FILL_LSB2MSB) ? NoBitRevTable : BitRevTable;
 
     /* groupoptions: used by Fax3SetupState to decide whether a refline
      * is needed and by is2DEncoding() macro. */
     switch (variant) {
-    case CCITT_G3_2D:
+    case CF_G3_2D:
         sp->groupoptions = GROUP3OPT_2DENCODING;
         sp->maxk = (maxk > 0) ? maxk : 2;
         break;
-    case CCITT_G4:
+    case CF_G4:
         sp->groupoptions = 0;
         sp->maxk = 0;
         break;
-    case CCITT_RLE:
-        sp->mode |= CCITT_MODE_NOEOL | CCITT_MODE_BYTEALIGN;
+    case CF_RLE:
+        sp->mode |= CF_MODE_NOEOL | CF_MODE_BYTEALIGN;
         sp->maxk = 0;
         break;
-    case CCITT_RLEW:
-        sp->mode |= CCITT_MODE_NOEOL | CCITT_MODE_WORDALIGN;
+    case CF_RLEW:
+        sp->mode |= CF_MODE_NOEOL | CF_MODE_WORDALIGN;
         sp->maxk = 0;
         break;
-    default: /* CCITT_G3_1D */
+    default: /* CF_G3_1D */
         sp->groupoptions = 0;
         sp->maxk = 0;
         break;
@@ -177,7 +177,7 @@ ccitt_ctx_t *ccitt_init(ccitt_variant_t variant,
     return sp;
 }
 
-void ccitt_free(ccitt_ctx_t *sp)
+void cf_free(cf_ctx_t *sp)
 {
     if (!sp)
         return;
@@ -190,7 +190,7 @@ void ccitt_free(ccitt_ctx_t *sp)
 /* Decode                                                               */
 /* ------------------------------------------------------------------ */
 
-int cfd_begin(ccitt_ctx_t *sp,
+int cfd_begin(cf_ctx_t *sp,
                            const uint8_t *src, size_t srclen)
 {
     assert(sp);
@@ -207,7 +207,7 @@ int cfd_begin(ccitt_ctx_t *sp,
     return Fax3PreDecode(sp, 0);
 }
 
-int cfd_row(ccitt_ctx_t *sp, uint8_t *dst, size_t dstlen)
+int cfd_row(cf_ctx_t *sp, uint8_t *dst, size_t dstlen)
 {
     assert(sp);
     if (sp->rawcc <= 0)
@@ -215,17 +215,17 @@ int cfd_row(ccitt_ctx_t *sp, uint8_t *dst, size_t dstlen)
 
     int ret;
     switch (sp->variant) {
-    case CCITT_G3_2D:
+    case CF_G3_2D:
         ret = Fax3Decode2D(sp, dst, (tmsize_t)dstlen, 0);
         break;
-    case CCITT_G4:
+    case CF_G4:
         ret = Fax4Decode(sp, dst, (tmsize_t)dstlen, 0);
         break;
-    case CCITT_RLE:
-    case CCITT_RLEW:
+    case CF_RLE:
+    case CF_RLEW:
         ret = Fax3DecodeRLE(sp, dst, (tmsize_t)dstlen, 0);
         break;
-    default: /* CCITT_G3_1D */
+    default: /* CF_G3_1D */
         ret = Fax3Decode1D(sp, dst, (tmsize_t)dstlen, 0);
         break;
     }
@@ -237,7 +237,7 @@ int cfd_row(ccitt_ctx_t *sp, uint8_t *dst, size_t dstlen)
 /* Encode                                                               */
 /* ------------------------------------------------------------------ */
 
-int cfc_begin(ccitt_ctx_t *sp, uint8_t *dst, size_t dstlen)
+int cfc_begin(cf_ctx_t *sp, uint8_t *dst, size_t dstlen)
 {
     assert(sp);
     sp->rawcp        = dst;
@@ -248,13 +248,13 @@ int cfc_begin(ccitt_ctx_t *sp, uint8_t *dst, size_t dstlen)
     return Fax3PreEncode(sp, 0);
 }
 
-int cfc_row(ccitt_ctx_t *sp,
+int cfc_row(cf_ctx_t *sp,
                          const uint8_t *src, size_t srclen)
 {
     assert(sp);
     int ret;
     switch (sp->variant) {
-    case CCITT_G4:
+    case CF_G4:
         ret = Fax4Encode(sp, (uint8_t *)(uintptr_t)src, (tmsize_t)srclen, 0);
         break;
     default:
@@ -265,12 +265,12 @@ int cfc_row(ccitt_ctx_t *sp,
     return ret;
 }
 
-int cfc_end(ccitt_ctx_t *sp)
+int cfc_end(cf_ctx_t *sp)
 {
     assert(sp);
     int ret;
     switch (sp->variant) {
-    case CCITT_G4:
+    case CF_G4:
         ret = Fax4PostEncode(sp);
         break;
     default:
@@ -280,7 +280,7 @@ int cfc_end(ccitt_ctx_t *sp)
     return ret;
 }
 
-size_t cfc_bytes_written(const ccitt_ctx_t *sp)
+size_t cfc_bytes_written(const cf_ctx_t *sp)
 {
     assert(sp);
     if (!sp->enc_buf_start)

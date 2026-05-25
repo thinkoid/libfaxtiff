@@ -45,11 +45,11 @@ static void die2(const char *msg, const char *detail)
     exit(1);
 }
 
-static void log_cb(void *ud, ccitt_log_level_t level, const char *module,
+static void log_cb(void *ud, cf_log_level_t level, const char *module,
                    const char *msg)
 {
     (void)ud;
-    fprintf(stderr, "[%s] %s\n", level == CCITT_LOG_ERROR ? "E" : "W", msg);
+    fprintf(stderr, "[%s] %s\n", level == CF_LOG_ERROR ? "E" : "W", msg);
 }
 
 /* Write a uint32_t in little-endian order */
@@ -139,8 +139,8 @@ int main(int argc, char **argv)
     /* Defaults */
     int          opt_width   = 0;
     int          opt_height  = 0;
-    ccitt_variant_t opt_variant = CCITT_G4;
-    int          opt_fill    = CCITT_FILL_MSB2LSB;
+    cf_variant_t opt_variant = CF_G4;
+    int          opt_fill    = CF_FILL_MSB2LSB;
     int          opt_maxk    = 2;
     int          opt_mode    = 0;
     const char  *opt_input   = NULL;   /* NULL = stdin */
@@ -159,16 +159,16 @@ int main(int argc, char **argv)
             case 'k': opt_maxk   = atoi(val); break;
             case 'm': opt_mode   = (int)strtol(val, NULL, 16); break;
             case 'v':
-                if      (!strcmp(val, "g3_1d")) opt_variant = CCITT_G3_1D;
-                else if (!strcmp(val, "g3_2d")) opt_variant = CCITT_G3_2D;
-                else if (!strcmp(val, "g4"))    opt_variant = CCITT_G4;
-                else if (!strcmp(val, "rle"))   opt_variant = CCITT_RLE;
-                else if (!strcmp(val, "rlew"))  opt_variant = CCITT_RLEW;
+                if      (!strcmp(val, "g3_1d")) opt_variant = CF_G3_1D;
+                else if (!strcmp(val, "g3_2d")) opt_variant = CF_G3_2D;
+                else if (!strcmp(val, "g4"))    opt_variant = CF_G4;
+                else if (!strcmp(val, "rle"))   opt_variant = CF_RLE;
+                else if (!strcmp(val, "rlew"))  opt_variant = CF_RLEW;
                 else { fprintf(stderr, "Unknown variant: %s\n", val); usage(); }
                 break;
             case 'f':
-                if      (!strcmp(val, "msb")) opt_fill = CCITT_FILL_MSB2LSB;
-                else if (!strcmp(val, "lsb")) opt_fill = CCITT_FILL_LSB2MSB;
+                if      (!strcmp(val, "msb")) opt_fill = CF_FILL_MSB2LSB;
+                else if (!strcmp(val, "lsb")) opt_fill = CF_FILL_LSB2MSB;
                 else { fprintf(stderr, "Unknown fill: %s\n", val); usage(); }
                 break;
             default: usage();
@@ -250,11 +250,11 @@ int main(int argc, char **argv)
     if (!outbuf) die("out of memory for encode buffer");
 
     /* Encode */
-    ccitt_ctx_t *ctx = ccitt_init(
+    cf_ctx_t *ctx = cf_init(
         opt_variant, (uint32_t)width, opt_mode,
         opt_fill, opt_maxk, log_cb, NULL
     );
-    if (!ctx) die("ccitt_init failed");
+    if (!ctx) die("cf_init failed");
 
     if (!cfc_begin(ctx, outbuf, bufsize))
         die("cfc_begin failed");
@@ -270,17 +270,17 @@ int main(int argc, char **argv)
         die("cfc_end failed");
 
     size_t encoded = cfc_bytes_written(ctx);
-    ccitt_free(ctx);
+    cf_free(ctx);
     free(img);
 
     /* Write output */
     FILE *fout = fopen(opt_output, "wb");
     if (!fout) die2("cannot open output", opt_output);
 
-    ccitt_file_hdr_t hdr;
+    cf_file_hdr_t hdr;
     memset(&hdr, 0, sizeof(hdr));
-    write_le32((uint8_t *)&hdr.magic, CCITT_FILE_MAGIC);
-    hdr.version    = CCITT_FILE_VERSION;
+    write_le32((uint8_t *)&hdr.magic, CF_FILE_MAGIC);
+    hdr.version    = CF_FILE_VERSION;
     hdr.variant    = (uint8_t)opt_variant;
     hdr.fill_order = (uint8_t)opt_fill;
     hdr.mode_flags = (uint8_t)opt_mode;

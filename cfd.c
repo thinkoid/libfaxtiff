@@ -40,11 +40,11 @@ static void die2(const char *msg, const char *detail)
     exit(1);
 }
 
-static void log_cb(void *ud, ccitt_log_level_t level, const char *module,
+static void log_cb(void *ud, cf_log_level_t level, const char *module,
                    const char *msg)
 {
     (void)ud;
-    fprintf(stderr, "[%s] %s\n", level == CCITT_LOG_ERROR ? "E" : "W", msg);
+    fprintf(stderr, "[%s] %s\n", level == CF_LOG_ERROR ? "E" : "W", msg);
 }
 
 /* Read a uint32_t in little-endian order */
@@ -59,11 +59,11 @@ static uint32_t read_le32(const uint8_t *src)
 static const char *variant_name(uint8_t v)
 {
     switch (v) {
-    case CCITT_FILE_G3_1D: return "G3_1D";
-    case CCITT_FILE_G3_2D: return "G3_2D";
-    case CCITT_FILE_G4:    return "G4";
-    case CCITT_FILE_RLE:   return "RLE";
-    case CCITT_FILE_RLEW:  return "RLEW";
+    case CF_FILE_G3_1D: return "G3_1D";
+    case CF_FILE_G3_2D: return "G3_2D";
+    case CF_FILE_G4:    return "G4";
+    case CF_FILE_RLE:   return "RLE";
+    case CF_FILE_RLEW:  return "RLEW";
     default:         return "unknown";
     }
 }
@@ -116,14 +116,14 @@ int main(int argc, char **argv)
     if (!fin) die2("cannot open input", opt_input);
 
     /* Read and validate header */
-    ccitt_file_hdr_t hdr;
+    cf_file_hdr_t hdr;
     if (fread(&hdr, sizeof(hdr), 1, fin) != 1)
         die("failed to read header");
 
     uint32_t magic = read_le32((uint8_t *)&hdr.magic);
-    if (magic != CCITT_FILE_MAGIC)
+    if (magic != CF_FILE_MAGIC)
         die("not a .cfax file (bad magic)");
-    if (hdr.version != CCITT_FILE_VERSION) {
+    if (hdr.version != CF_FILE_VERSION) {
         fprintf(stderr, "cfd: unsupported version %u\n", hdr.version);
         exit(1);
     }
@@ -140,7 +140,7 @@ int main(int argc, char **argv)
             "%u encoded bytes\n",
             (unsigned)width, (unsigned)height,
             variant_name(hdr.variant),
-            hdr.fill_order == CCITT_FILE_FILL_LSB2MSB ? "lsb" : "msb",
+            hdr.fill_order == CF_FILE_FILL_LSB2MSB ? "lsb" : "msb",
             (unsigned)hdr.mode_flags,
             (unsigned)data_bytes);
 
@@ -158,15 +158,15 @@ int main(int argc, char **argv)
     if (!img) die("out of memory");
 
     /* Decode */
-    ccitt_ctx_t *ctx = ccitt_init(
-        (ccitt_variant_t)hdr.variant,
+    cf_ctx_t *ctx = cf_init(
+        (cf_variant_t)hdr.variant,
         width,
         (int)hdr.mode_flags,
         (int)hdr.fill_order,
         (int)hdr.maxk,
         log_cb, NULL
     );
-    if (!ctx) die("ccitt_init failed");
+    if (!ctx) die("cf_init failed");
 
     if (!cfd_begin(ctx, enc, data_bytes))
         die("cfd_begin failed");
@@ -186,7 +186,7 @@ int main(int argc, char **argv)
         }
     }
 
-    ccitt_free(ctx);
+    cf_free(ctx);
     free(enc);
 
     /* Write output */
