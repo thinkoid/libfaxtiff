@@ -21,22 +21,22 @@
 /* ------------------------------------------------------------------ */
 
 typedef enum {
-    CF_G3_1D = 0,
-    CF_G3_2D,
-    CF_G4,
-    CF_RLE,
-    CF_RLEW,
+	CF_G3_1D = 0,
+	CF_G3_2D,
+	CF_G4,
+	CF_RLE,
+	CF_RLEW,
 } cf_variant_t;
 
 /* Mode flags (bitfield).  Defaults are 0 for each. */
-#define CF_MODE_NORTC       0x0001  /* G3: omit RTC at end of data */
-#define CF_MODE_NOEOL       0x0002  /* G3: no EOL code at end of row */
-#define CF_MODE_BYTEALIGN   0x0004  /* G3: byte-align each row */
-#define CF_MODE_WORDALIGN   0x0008  /* G3: word-align each row */
+#define CF_MODE_NORTC 0x0001	 /* G3: omit RTC at end of data */
+#define CF_MODE_NOEOL 0x0002	 /* G3: no EOL code at end of row */
+#define CF_MODE_BYTEALIGN 0x0004 /* G3: byte-align each row */
+#define CF_MODE_WORDALIGN 0x0008 /* G3: word-align each row */
 
 /* Fill order of the input/output byte stream. */
-#define CF_FILL_MSB2LSB     1       /* most significant bit first (default) */
-#define CF_FILL_LSB2MSB     2       /* least significant bit first */
+#define CF_FILL_MSB2LSB 1 /* most significant bit first (default) */
+#define CF_FILL_LSB2MSB 2 /* least significant bit first */
 
 /* ------------------------------------------------------------------ */
 /* Error / warning callback                                             */
@@ -61,11 +61,9 @@ typedef struct cf_ctx_s cf_ctx_t;
  * Returns NULL on allocation failure.
  * Diagnostics are written to stderr.
  */
-cf_ctx_t *cf_init(cf_variant_t variant,
-                                uint32_t width,
-                                int mode_flags,
-                                int fill_order,
-                                int maxk);
+cf_ctx_t *cf_init(
+    cf_variant_t variant, uint32_t width, int mode_flags, int fill_order,
+    int maxk);
 
 void cf_free(cf_ctx_t *ctx);
 
@@ -81,8 +79,7 @@ void cf_free(cf_ctx_t *ctx);
  *
  * Returns 0 on error.
  */
-int cfd_begin(cf_ctx_t *ctx,
-                           const uint8_t *src, size_t srclen);
+int cfd_begin(cf_ctx_t *ctx, const uint8_t *src, size_t srclen);
 
 /*
  * Decode one row into dst (which must be at least ceil(width/8) bytes).
@@ -91,8 +88,7 @@ int cfd_begin(cf_ctx_t *ctx,
  * Returns  0 at end of input data (clean stop).
  * Returns -1 on decoding error.
  */
-int cfd_row(cf_ctx_t *ctx,
-                         uint8_t *dst, size_t dstlen);
+int cfd_row(cf_ctx_t *ctx, uint8_t *dst, size_t dstlen);
 
 /* ------------------------------------------------------------------ */
 /* Encode                                                               */
@@ -107,16 +103,14 @@ int cfd_row(cf_ctx_t *ctx,
  *
  * Returns 0 on error.
  */
-int cfc_begin(cf_ctx_t *ctx,
-                           uint8_t *dst, size_t dstlen);
+int cfc_begin(cf_ctx_t *ctx, uint8_t *dst, size_t dstlen);
 
 /*
  * Encode one row from src (ceil(width/8) bytes of 1bpp packed pixels).
  *
  * Returns 1 on success, 0 on output buffer overflow, -1 on error.
  */
-int cfc_row(cf_ctx_t *ctx,
-                         const uint8_t *src, size_t srclen);
+int cfc_row(cf_ctx_t *ctx, const uint8_t *src, size_t srclen);
 
 /*
  * Finalise encoding (flush RTC / trailing bits).

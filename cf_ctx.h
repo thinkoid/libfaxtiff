@@ -10,7 +10,7 @@
 
 #include "cf.h"
 #include "cf_types.h"
-#include "fax3.h"          /* TIFFFaxFillFunc, TIFFFaxTabEnt */
+#include "fax3.h" /* TIFFFaxFillFunc, TIFFFaxTabEnt */
 
 /* ------------------------------------------------------------------ */
 /* Encoding tag type (1D vs 2D row)                                    */
@@ -23,8 +23,8 @@ typedef enum { G3_1D, G3_2D } Ttag;
 /* ------------------------------------------------------------------ */
 
 typedef enum {
-    CF_LOG_WARNING,
-    CF_LOG_ERROR,
+	CF_LOG_WARNING,
+	CF_LOG_ERROR,
 } cf_log_level_t;
 
 /* ------------------------------------------------------------------ */
@@ -32,52 +32,52 @@ typedef enum {
 /* ------------------------------------------------------------------ */
 
 typedef struct cf_ctx_s {
-    /* --- geometry (set at init, immutable during encode/decode) --- */
-    uint32_t        rowpixels;      /* pixels per row */
-    tmsize_t        rowbytes;       /* bytes per row = ceil(rowpixels/8) */
+	/* --- geometry (set at init, immutable during encode/decode) --- */
+	uint32_t rowpixels; /* pixels per row */
+	tmsize_t rowbytes;  /* bytes per row = ceil(rowpixels/8) */
 
-    /* --- mode (set at init) --- */
-    int             rw_mode;        /* 0 = decode, 1 = encode */
-    int             mode;           /* CF_MODE_* flags */
-    cf_variant_t    variant;
-    uint32_t        groupoptions;   /* GROUP3OPT_* bits */
+	/* --- mode (set at init) --- */
+	int rw_mode; /* 0 = decode, 1 = encode */
+	int mode;    /* CF_MODE_* flags */
+	cf_variant_t variant;
+	uint32_t groupoptions; /* GROUP3OPT_* bits */
 
-    /* --- bit-reversal table pointer (set at init) --- */
-    const unsigned char *bitmap;
+	/* --- bit-reversal table pointer (set at init) --- */
+	const unsigned char *bitmap;
 
-    /* --- decoder state --- */
-    uint32_t        data;           /* current bit accumulator */
-    int             bit;            /* bits available in data */
-    int             EOLcnt;
-    int             eofReachedCount;
-    int             eolReachedCount;
-    int             unexpectedReachedCount;
-    TIFFFaxFillFunc fill;           /* run-to-bitmap fill function */
-    uint32_t       *runs;           /* run-length array (alloc'd at setup) */
-    uint32_t        nruns;          /* allocated entries per half */
-    uint32_t       *refruns;        /* reference line runs */
-    uint32_t       *curruns;        /* current line runs */
+	/* --- decoder state --- */
+	uint32_t data; /* current bit accumulator */
+	int bit;       /* bits available in data */
+	int EOLcnt;
+	int eofReachedCount;
+	int eolReachedCount;
+	int unexpectedReachedCount;
+	TIFFFaxFillFunc fill; /* run-to-bitmap fill function */
+	uint32_t *runs;	      /* run-length array (alloc'd at setup) */
+	uint32_t nruns;	      /* allocated entries per half */
+	uint32_t *refruns;    /* reference line runs */
+	uint32_t *curruns;    /* current line runs */
 
-    /* --- encoder state --- */
-    Ttag            tag;            /* current encoding state (1D/2D) */
-    unsigned char  *refline;        /* reference line for 2D encoding */
-    int             k;              /* rows remaining for 2D encoding */
-    int             maxk;           /* K factor */
+	/* --- encoder state --- */
+	Ttag tag;		/* current encoding state (1D/2D) */
+	unsigned char *refline; /* reference line for 2D encoding */
+	int k;			/* rows remaining for 2D encoding */
+	int maxk;		/* K factor */
 
-    /* --- shared decode/encode per-call I/O cursor --- */
-    /*
-     * For decoding: set by cfd_begin(), advanced per row.
-     * For encoding: set by cfc_begin(), advanced per row.
-     */
-    uint8_t        *rawcp;          /* current position in raw buffer */
-    tmsize_t        rawcc;          /* bytes remaining in raw buffer */
+	/* --- shared decode/encode per-call I/O cursor --- */
+	/*
+	 * For decoding: set by cfd_begin(), advanced per row.
+	 * For encoding: set by cfc_begin(), advanced per row.
+	 */
+	uint8_t *rawcp; /* current position in raw buffer */
+	tmsize_t rawcc; /* bytes remaining in raw buffer */
 
-    /* --- encode-side output tracking --- */
-    uint8_t        *enc_buf_start;  /* base of encode output buffer */
-    size_t          enc_buf_len;    /* total encode buffer size */
+	/* --- encode-side output tracking --- */
+	uint8_t *enc_buf_start; /* base of encode output buffer */
+	size_t enc_buf_len;	/* total encode buffer size */
 
-    /* --- row counter (for diagnostics) --- */
-    int             line;
+	/* --- row counter (for diagnostics) --- */
+	int line;
 
 } cf_ctx_s;
 /* cf_ctx_t is typedef'd in cf.h as struct cf_ctx_s */
@@ -87,8 +87,7 @@ typedef struct cf_ctx_s {
 /* ------------------------------------------------------------------ */
 
 /* Emit a diagnostic to stderr. */
-void cf_log(cf_log_level_t level,
-               const char *module, const char *fmt, ...)
+void cf_log(cf_log_level_t level, const char *module, const char *fmt, ...)
     __attribute__((format(printf, 3, 4)));
 
 /* Allocate and initialise run arrays; returns 0 on failure. */
