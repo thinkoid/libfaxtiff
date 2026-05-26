@@ -20,6 +20,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 /* ------------------------------------------------------------------ */
 /* stb_image — BMP loader                                              */
@@ -99,87 +100,62 @@ static cf_params_t parse_args(int argc, char **argv)
 	    .input = NULL,
 	};
 
-	for(int i = 1; i < argc; i++) {
-		if(argv[i][0] != '-' || argv[i][1] == '\0') {
-			/* positional — must be the input filename */
-			if(p.input != NULL)
-				usage();
-			p.input = argv[i];
-			continue;
-		}
-
-		if(argv[i][1] == '-' && argv[i][2] == '\0') { /* -- */
-			if(++i < argc)
-				p.input = argv[i];
-			break;
-		}
-
-		/* flags that take no argument */
-		if(argv[i][2] == '\0') {
-			switch(argv[i][1]) {
-			case 'e':
-				p.mode &= ~(CF_MODE_NORTC | CF_MODE_NOEOL);
-				continue;
-			case 'b':
-				p.mode |= CF_MODE_BYTEALIGN;
-				continue;
-			case 'w':
-				p.mode |= CF_MODE_WORDALIGN;
-				continue;
-			default:
-				break;
-			}
-		}
-
-		/* flags that take an argument */
-		if(argv[i][2] != '\0' || i + 1 >= argc)
-			usage();
-		const char *val = argv[++i];
-
-		switch(argv[i - 1][1]) {
+	int opt;
+	while((opt = getopt(argc, argv, "v:f:k:ebw")) != -1) {
+		switch(opt) {
 		case 'v':
-			if(!strcmp(val, "g3_1d"))
+			if(!strcmp(optarg, "g3_1d"))
 				p.variant = CF_G3_1D;
-			else if(!strcmp(val, "g3_2d"))
+			else if(!strcmp(optarg, "g3_2d"))
 				p.variant = CF_G3_2D;
-			else if(!strcmp(val, "g4"))
+			else if(!strcmp(optarg, "g4"))
 				p.variant = CF_G4;
-			else if(!strcmp(val, "rle"))
+			else if(!strcmp(optarg, "rle"))
 				p.variant = CF_RLE;
-			else if(!strcmp(val, "rlew"))
+			else if(!strcmp(optarg, "rlew"))
 				p.variant = CF_RLEW;
 			else {
-				fprintf(
-				    stderr, "cfc: unknown variant '%s'\n", val);
+				fprintf(stderr, "cfc: unknown variant '%s'\n",
+				        optarg);
 				usage();
 			}
 			break;
 		case 'f':
-			if(!strcmp(val, "msb"))
+			if(!strcmp(optarg, "msb"))
 				p.fill = CF_FILL_MSB2LSB;
-			else if(!strcmp(val, "lsb"))
+			else if(!strcmp(optarg, "lsb"))
 				p.fill = CF_FILL_LSB2MSB;
 			else {
-				fprintf(
-				    stderr, "cfc: unknown fill order '%s'\n",
-				    val);
+				fprintf(stderr,
+				        "cfc: unknown fill order '%s'\n",
+				        optarg);
 				usage();
 			}
 			break;
 		case 'k':
-			p.maxk = atoi(val);
+			p.maxk = atoi(optarg);
 			if(p.maxk != 2 && p.maxk != 4) {
 				fprintf(stderr, "cfc: -k must be 2 or 4\n");
 				usage();
 			}
+			break;
+		case 'e':
+			p.mode &= ~(CF_MODE_NORTC | CF_MODE_NOEOL);
+			break;
+		case 'b':
+			p.mode |= CF_MODE_BYTEALIGN;
+			break;
+		case 'w':
+			p.mode |= CF_MODE_WORDALIGN;
 			break;
 		default:
 			usage();
 		}
 	}
 
-	if(p.input == NULL)
+	if(optind >= argc)
 		usage();
+	p.input = argv[optind];
 	return p;
 }
 

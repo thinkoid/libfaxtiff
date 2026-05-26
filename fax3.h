@@ -24,6 +24,8 @@
 
 #ifndef _FAX3_
 #define _FAX3_
+
+#include <stdint.h>
 /*
  * TIFF Library.
  *

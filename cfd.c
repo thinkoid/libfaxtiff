@@ -20,6 +20,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 #include "cf.h"
 #include "cf_file.h"
@@ -87,27 +88,23 @@ int main(int argc, char **argv)
 	const char *opt_input = NULL;
 	const char *opt_output = NULL; /* NULL = stdout */
 
-	for(int i = 1; i < argc; i++) {
-		if(!strcmp(argv[i], "-r")) {
+	int opt;
+	while((opt = getopt(argc, argv, "r")) != -1) {
+		switch(opt) {
+		case 'r':
 			opt_raw = 1;
-		} else if(!strcmp(argv[i], "--")) {
-			i++;
-			if(i < argc && opt_input == NULL)
-				opt_input = argv[i++];
-			if(i < argc && opt_output == NULL)
-				opt_output = argv[i++];
 			break;
-		} else if(argv[i][0] == '-' && argv[i][1] != '\0') {
+		default:
 			usage();
-		} else {
-			if(opt_input == NULL)
-				opt_input = argv[i];
-			else if(opt_output == NULL)
-				opt_output = argv[i];
-			else
-				usage();
 		}
 	}
+
+	if(optind >= argc)
+		usage();
+	opt_input = argv[optind++];
+	if(optind < argc)
+		opt_output = argv[optind];
+
 
 	if(opt_input == NULL)
 		usage();

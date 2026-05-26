@@ -35,9 +35,9 @@
  *      Copyright (C) 1990, 1995  Frank D. Cringle.
  */
 #define G3CODES
-#include "fax3.h"
 #include "cf.h"
 #include "cf_ctx.h"
+#include "fax3.h"
 #include "t4.h"
 #include <assert.h>
 #include <inttypes.h>
