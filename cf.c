@@ -99,20 +99,14 @@ const unsigned char *cf_bit_rev_table(int reversed)
 /* Diagnostic helper                                                    */
 /* ------------------------------------------------------------------ */
 
-void cf_log(const cf_ctx_t *ctx, cf_log_level_t level,
-               const char *module, const char *fmt, ...)
+void cf_log(cf_log_level_t level, const char *module, const char *fmt, ...)
 {
-    if (!ctx || !ctx->logfn)
-        return;
-    char buf[512];
     va_list ap;
     va_start(ap, fmt);
-    vsnprintf(buf, sizeof(buf), fmt, ap);
+    fprintf(stderr, "[%s] %s: ", level == CF_LOG_ERROR ? "E" : "W", module);
+    vfprintf(stderr, fmt, ap);
+    fputc('\n', stderr);
     va_end(ap);
-    /* Prepend module name the same way libtiff did */
-    char msg[640];
-    snprintf(msg, sizeof(msg), "%s: %s", module, buf);
-    ctx->logfn(ctx->userdata, level, module, msg);
 }
 
 /* ------------------------------------------------------------------ */
@@ -123,9 +117,7 @@ cf_ctx_t *cf_init(cf_variant_t variant,
                                 uint32_t width,
                                 int mode_flags,
                                 int fill_order,
-                                int maxk,
-                                cf_log_fn_t logfn,
-                                void *userdata)
+                                int maxk)
 {
     cf_ctx_t *sp = calloc(1, sizeof(cf_ctx_t));
     if (!sp)
@@ -135,8 +127,6 @@ cf_ctx_t *cf_init(cf_variant_t variant,
     sp->rowpixels  = width;
     sp->rowbytes   = (tmsize_t)((width + 7) / 8);
     sp->mode       = mode_flags;
-    sp->logfn      = logfn;
-    sp->userdata   = userdata;
     sp->fill       = _TIFFFax3fillruns;
 
     /* Bit reversal: decoder does its own reversal, so for decode we want

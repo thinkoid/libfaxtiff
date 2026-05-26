@@ -19,6 +19,15 @@
 typedef enum { G3_1D, G3_2D } Ttag;
 
 /* ------------------------------------------------------------------ */
+/* Log level (internal use only)                                       */
+/* ------------------------------------------------------------------ */
+
+typedef enum {
+    CF_LOG_WARNING,
+    CF_LOG_ERROR,
+} cf_log_level_t;
+
+/* ------------------------------------------------------------------ */
 /* Combined base + codec state (mirrors Fax3CodecState)                */
 /* ------------------------------------------------------------------ */
 
@@ -35,10 +44,6 @@ typedef struct cf_ctx_s {
 
     /* --- bit-reversal table pointer (set at init) --- */
     const unsigned char *bitmap;
-
-    /* --- diagnostic callback (may be NULL) --- */
-    cf_log_fn_t      logfn;
-    void           *userdata;
 
     /* --- decoder state --- */
     uint32_t        data;           /* current bit accumulator */
@@ -81,10 +86,10 @@ typedef struct cf_ctx_s {
 /* Internal helpers used across translation units                      */
 /* ------------------------------------------------------------------ */
 
-/* Emit a diagnostic through the context callback (no-op if logfn == NULL). */
-void cf_log(const cf_ctx_t *ctx, cf_log_level_t level,
+/* Emit a diagnostic to stderr. */
+void cf_log(cf_log_level_t level,
                const char *module, const char *fmt, ...)
-    __attribute__((format(printf, 4, 5)));
+    __attribute__((format(printf, 3, 4)));
 
 /* Allocate and initialise run arrays; returns 0 on failure. */
 int cf_setup_runs(cf_ctx_t *ctx, int needs_refline);

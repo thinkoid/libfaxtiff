@@ -64,13 +64,6 @@ static void die2(const char *msg, const char *detail)
     exit(1);
 }
 
-static void log_cb(void *ud, cf_log_level_t level, const char *module,
-                   const char *msg)
-{
-    (void)ud;
-    fprintf(stderr, "[%s] %s\n", level == CF_LOG_ERROR ? "E" : "W", msg);
-}
-
 /* ------------------------------------------------------------------ */
 /* Usage                                                                */
 /* ------------------------------------------------------------------ */
@@ -311,7 +304,7 @@ static void encode(const cfc_params_t *p,
     if (!outbuf) die("out of memory for encode buffer");
 
     cf_ctx_t *ctx = cf_init(p->variant, (uint32_t)width, p->mode,
-                            p->fill, p->maxk, log_cb, NULL);
+                            p->fill, p->maxk);
     if (!ctx) die("cf_init failed");
 
     if (!cfc_begin(ctx, outbuf, bufsize))

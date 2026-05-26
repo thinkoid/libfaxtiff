@@ -42,18 +42,6 @@ typedef enum {
 /* Error / warning callback                                             */
 /* ------------------------------------------------------------------ */
 
-typedef enum {
-    CF_LOG_WARNING,
-    CF_LOG_ERROR,
-} cf_log_level_t;
-
-/*
- * Optional diagnostic callback.  If NULL, diagnostics are suppressed.
- * userdata is whatever was passed to cf_init().
- */
-typedef void (*cf_log_fn_t)(void *userdata, cf_log_level_t level,
-                           const char *module, const char *msg);
-
 /* ------------------------------------------------------------------ */
 /* Context                                                              */
 /* ------------------------------------------------------------------ */
@@ -69,18 +57,15 @@ typedef struct cf_ctx_s cf_ctx_t;
  *   fill_order - CF_FILL_MSB2LSB or CF_FILL_LSB2MSB
  *   maxk       - K factor for G3_2D (2 for <=200 lpi, 4 for >200 lpi;
  *                ignored for other variants; pass 2 if unsure)
- *   logfn      - diagnostic callback, may be NULL
- *   userdata   - passed through to logfn
  *
  * Returns NULL on allocation failure.
+ * Diagnostics are written to stderr.
  */
 cf_ctx_t *cf_init(cf_variant_t variant,
                                 uint32_t width,
                                 int mode_flags,
                                 int fill_order,
-                                int maxk,
-                                cf_log_fn_t logfn,
-                                void *userdata);
+                                int maxk);
 
 void cf_free(cf_ctx_t *ctx);
 

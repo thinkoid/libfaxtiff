@@ -40,12 +40,6 @@ static void die2(const char *msg, const char *detail)
     exit(1);
 }
 
-static void log_cb(void *ud, cf_log_level_t level, const char *module,
-                   const char *msg)
-{
-    (void)ud;
-    fprintf(stderr, "[%s] %s\n", level == CF_LOG_ERROR ? "E" : "W", msg);
-}
 
 /* Read a uint32_t in little-endian order */
 static uint32_t read_le32(const uint8_t *src)
@@ -163,8 +157,7 @@ int main(int argc, char **argv)
         width,
         (int)hdr.mode_flags,
         (int)hdr.fill_order,
-        (int)hdr.maxk,
-        log_cb, NULL
+        (int)hdr.maxk
     );
     if (!ctx) die("cf_init failed");
 

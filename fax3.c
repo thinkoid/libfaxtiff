@@ -147,58 +147,54 @@ int Fax3PreDecode(cf_ctx_t *sp, uint16_t s)
  * overriding the definitions used by the decoder.
  */
 
-static void Fax3Unexpected(const cf_ctx_t *sp, const char *module,
-                           uint32_t line, uint32_t a0)
+static void Fax3Unexpected(const char *module, uint32_t line, uint32_t a0)
 {
-    cf_log(sp, CF_LOG_ERROR, module,
+    cf_log(CF_LOG_ERROR, module,
               "Bad code word at row %" PRIu32 " (x %" PRIu32 ")", line, a0);
 }
 #define unexpected(table, a0) do { \
-    Fax3Unexpected(sp, module, sp->line, a0); \
+    Fax3Unexpected(module, sp->line, a0); \
     ++sp->unexpectedReachedCount; \
 } while (0)
 
-static void Fax3Extension(const cf_ctx_t *sp, const char *module,
-                          uint32_t line, uint32_t a0)
+static void Fax3Extension(const char *module, uint32_t line, uint32_t a0)
 {
-    cf_log(sp, CF_LOG_ERROR, module,
+    cf_log(CF_LOG_ERROR, module,
               "Uncompressed data (not supported) at row %" PRIu32
               " (x %" PRIu32 ")", line, a0);
 }
-#define extension(a0) Fax3Extension(sp, module, sp->line, a0)
+#define extension(a0) Fax3Extension(module, sp->line, a0)
 
-static void Fax3BadLength(const cf_ctx_t *sp, const char *module,
-                          uint32_t line, uint32_t a0, uint32_t lastx)
+static void Fax3BadLength(const char *module, uint32_t line, uint32_t a0,
+                          uint32_t lastx)
 {
-    cf_log(sp, CF_LOG_WARNING, module,
+    cf_log(CF_LOG_WARNING, module,
               "%s at row %" PRIu32 " (got %" PRIu32 ", expected %" PRIu32 ")",
               a0 < lastx ? "Premature EOL" : "Line length mismatch",
               line, a0, lastx);
 }
 #define badlength(a0, lastx) do { \
-    Fax3BadLength(sp, module, sp->line, a0, lastx); \
+    Fax3BadLength(module, sp->line, a0, lastx); \
     ++sp->eolReachedCount; \
 } while (0)
 
-static void Fax3PrematureEOF(const cf_ctx_t *sp, const char *module,
-                             uint32_t line, uint32_t a0)
+static void Fax3PrematureEOF(const char *module, uint32_t line, uint32_t a0)
 {
-    cf_log(sp, CF_LOG_WARNING, module,
+    cf_log(CF_LOG_WARNING, module,
               "Premature EOF at row %" PRIu32 " (x %" PRIu32 ")", line, a0);
 }
 #define prematureEOF(a0) do { \
-    Fax3PrematureEOF(sp, module, sp->line, a0); \
+    Fax3PrematureEOF(module, sp->line, a0); \
     ++sp->eofReachedCount; \
 } while (0)
 
-static void Fax3TryG3WithoutEOL(const cf_ctx_t *sp, const char *module,
-                                uint32_t line, uint32_t a0)
+static void Fax3TryG3WithoutEOL(const char *module, uint32_t line, uint32_t a0)
 {
-    cf_log(sp, CF_LOG_WARNING, module,
+    cf_log(CF_LOG_WARNING, module,
               "G3 data without EOL at row %" PRIu32 " (x %" PRIu32
               "); please check result", line, a0);
 }
-#define tryG3WithoutEOL(a0) Fax3TryG3WithoutEOL(sp, module, sp->line, a0)
+#define tryG3WithoutEOL(a0) Fax3TryG3WithoutEOL(module, sp->line, a0)
 
 #define Nop
 
@@ -206,21 +202,21 @@ static int CheckReachedCounters(cf_ctx_t *sp, const char *module)
 {
     if (sp->eofReachedCount >= EOF_REACHED_COUNT_THRESHOLD)
     {
-        cf_log(sp, CF_LOG_ERROR, module,
+        cf_log(CF_LOG_ERROR, module,
                       "End of file (EOF) reached %d times; data may be corrupt.",
                       sp->eofReachedCount);
         return (-1);
     }
     if (sp->eolReachedCount >= EOF_REACHED_COUNT_THRESHOLD)
     {
-        cf_log(sp, CF_LOG_ERROR, module,
+        cf_log(CF_LOG_ERROR, module,
                       "Bad line length (EOL) reached %d times; data may be corrupt.",
                       sp->eolReachedCount);
         return (-1);
     }
     if (sp->unexpectedReachedCount >= EOF_REACHED_COUNT_THRESHOLD)
     {
-        cf_log(sp, CF_LOG_ERROR, module,
+        cf_log(CF_LOG_ERROR, module,
                       "Bad code word (unexpected) reached %d times; data may be corrupt.",
                       sp->unexpectedReachedCount);
         return (-1);
@@ -241,7 +237,7 @@ int Fax3Decode1D(cf_ctx_t *sp, uint8_t *buf, tmsize_t occ, uint16_t s)
     (void)s;
     if (occ % sp->rowbytes)
     {
-        cf_log(sp, CF_LOG_ERROR, module, "Fractional scanlines cannot be read");
+        cf_log(CF_LOG_ERROR, module, "Fractional scanlines cannot be read");
         return (-1);
     }
     if (CheckReachedCounters(sp, module))
@@ -294,7 +290,7 @@ int Fax3Decode2D(cf_ctx_t *sp, uint8_t *buf, tmsize_t occ, uint16_t s)
     (void)s;
     if (occ % sp->rowbytes)
     {
-        cf_log(sp, CF_LOG_ERROR, module, "Fractional scanlines cannot be read");
+        cf_log(CF_LOG_ERROR, module, "Fractional scanlines cannot be read");
         return (-1);
     }
     if (CheckReachedCounters(sp, module))
@@ -496,14 +492,14 @@ int Fax3SetupState(cf_ctx_t *sp)
         sp->nruns = TIFFSafeMultiply(uint32_t, sp->nruns, 2);
 
     if (sp->nruns == 0 || TIFFSafeMultiply(uint32_t, sp->nruns, 2) == 0) {
-        cf_log(sp, CF_LOG_ERROR, module,
+        cf_log(CF_LOG_ERROR, module,
                   "Row pixel count overflow (rowpixels %u)", (unsigned)rowpixels);
         return 0;
     }
     sp->runs = (uint32_t *)calloc(
         TIFFSafeMultiply(uint32_t, sp->nruns, 2), sizeof(uint32_t));
     if (sp->runs == NULL) {
-        cf_log(sp, CF_LOG_ERROR, module, "Out of memory for run arrays");
+        cf_log(CF_LOG_ERROR, module, "Out of memory for run arrays");
         return 0;
     }
     sp->curruns = sp->runs;
@@ -513,7 +509,7 @@ int Fax3SetupState(cf_ctx_t *sp)
         free(sp->refline);
         sp->refline = (unsigned char *)malloc(rowbytes);
         if (sp->refline == NULL) {
-            cf_log(sp, CF_LOG_ERROR, module,
+            cf_log(CF_LOG_ERROR, module,
                       "Out of memory for reference line");
             return 0;
         }
@@ -1039,7 +1035,7 @@ int Fax3Encode(cf_ctx_t *sp, uint8_t *bp, tmsize_t cc, uint16_t s)
     (void)s;
     if (cc % sp->rowbytes)
     {
-        cf_log(sp, CF_LOG_ERROR, module, "Fractional scanlines cannot be written");
+        cf_log(CF_LOG_ERROR, module, "Fractional scanlines cannot be written");
         return (0);
     }
     while (cc > 0)
@@ -1135,7 +1131,7 @@ int Fax4Decode(cf_ctx_t *sp, uint8_t *buf, tmsize_t occ, uint16_t s)
     DECLARE_STATE_2D("Fax4Decode");
     (void)s;
     if (occ % sp->rowbytes) {
-        cf_log(sp, CF_LOG_ERROR, module, "Fractional scanlines cannot be read");
+        cf_log(CF_LOG_ERROR, module, "Fractional scanlines cannot be read");
         return -1;
     }
     if (CheckReachedCounters(sp, module))
@@ -1180,7 +1176,7 @@ int Fax4Encode(cf_ctx_t *sp, uint8_t *bp, tmsize_t cc, uint16_t s)
     static const char module[] = "Fax4Encode";
     (void)s;
     if (cc % sp->rowbytes) {
-        cf_log(sp, CF_LOG_ERROR, module, "Fractional scanlines cannot be written");
+        cf_log(CF_LOG_ERROR, module, "Fractional scanlines cannot be written");
         return 0;
     }
     while (cc > 0) {
@@ -1213,7 +1209,7 @@ int Fax3DecodeRLE(cf_ctx_t *sp, uint8_t *buf, tmsize_t occ, uint16_t s)
     int mode = sp->mode;
     (void)s;
     if (occ % sp->rowbytes) {
-        cf_log(sp, CF_LOG_ERROR, module, "Fractional scanlines cannot be read");
+        cf_log(CF_LOG_ERROR, module, "Fractional scanlines cannot be read");
         return -1;
     }
     if (CheckReachedCounters(sp, module))

@@ -267,7 +267,7 @@ static const char *StateNames[] = {
     {                                                                          \
         if (pa >= thisrun + sp->nruns)                                         \
         {                                                                      \
-            cf_log(sp, CF_LOG_ERROR, module, "Buffer overflow at row %u", (unsigned)sp->line); \
+            cf_log(CF_LOG_ERROR, module, "Buffer overflow at row %u", (unsigned)sp->line); \
             return (-1);                                                       \
         }                                                                      \
         *pa++ = RunLength + (x);                                               \
@@ -440,7 +440,7 @@ static const char *StateNames[] = {
             {                                                                  \
                 if (pb + 1 >= sp->refruns + sp->nruns)                         \
                 {                                                              \
-                    cf_log(sp, CF_LOG_ERROR, module, "Buffer overflow at row %u", (unsigned)sp->line); \
+                    cf_log(CF_LOG_ERROR, module, "Buffer overflow at row %u", (unsigned)sp->line); \
                     return (-1);                                               \
                 }                                                              \
                 b1 += pb[0] + pb[1];                                           \
@@ -458,7 +458,7 @@ static const char *StateNames[] = {
         {                                                                      \
             if (pa >= thisrun + sp->nruns)                                     \
             {                                                                  \
-                cf_log(sp, CF_LOG_ERROR, module, "Buffer overflow at row %u", (unsigned)sp->line); \
+                cf_log(CF_LOG_ERROR, module, "Buffer overflow at row %u", (unsigned)sp->line); \
                 return (-1);                                                   \
             }                                                                  \
             LOOKUP8(7, TIFFFaxMainTable, eof2d);                               \
@@ -468,7 +468,7 @@ static const char *StateNames[] = {
                     CHECK_b1;                                                  \
                     if (pb + 1 >= sp->refruns + sp->nruns)                     \
                     {                                                          \
-                        cf_log(sp, CF_LOG_ERROR, module, "Buffer overflow at row %u", (unsigned)sp->line); \
+                        cf_log(CF_LOG_ERROR, module, "Buffer overflow at row %u", (unsigned)sp->line); \
                         return (-1);                                           \
                     }                                                          \
                     b1 += *pb++;                                               \
@@ -562,7 +562,7 @@ static const char *StateNames[] = {
                     SETVALUE(b1 - a0);                                         \
                     if (pb >= sp->refruns + sp->nruns)                         \
                     {                                                          \
-                        cf_log(sp, CF_LOG_ERROR, module, "Buffer overflow at row %u", (unsigned)sp->line); \
+                        cf_log(CF_LOG_ERROR, module, "Buffer overflow at row %u", (unsigned)sp->line); \
                         return (-1);                                           \
                     }                                                          \
                     b1 += *pb++;                                               \
@@ -572,7 +572,7 @@ static const char *StateNames[] = {
                     SETVALUE(b1 - a0 + TabEnt->Param);                         \
                     if (pb >= sp->refruns + sp->nruns)                         \
                     {                                                          \
-                        cf_log(sp, CF_LOG_ERROR, module, "Buffer overflow at row %u", (unsigned)sp->line); \
+                        cf_log(CF_LOG_ERROR, module, "Buffer overflow at row %u", (unsigned)sp->line); \
                         return (-1);                                           \
                     }                                                          \
                     b1 += *pb++;                                               \
