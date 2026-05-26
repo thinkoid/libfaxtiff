@@ -46,7 +46,7 @@ typedef struct {
 	int maxk;	   /* K factor for G3_2D */
 	int mode;	   /* CF_MODE_* bitfield */
 	const char *input; /* BMP filename; NULL → stdin */
-} cfc_params_t;
+} cf_params_t;
 
 /* ------------------------------------------------------------------ */
 /* Diagnostics                                                          */
@@ -86,12 +86,12 @@ static void usage(void)
 }
 
 /* ------------------------------------------------------------------ */
-/* Command-line parsing → cfc_params_t                                 */
+/* Command-line parsing → cf_params_t                                 */
 /* ------------------------------------------------------------------ */
 
-static cfc_params_t parse_args(int argc, char **argv)
+static cf_params_t parse_args(int argc, char **argv)
 {
-	cfc_params_t p = {
+	cf_params_t p = {
 	    .variant = CF_G4,
 	    .fill = CF_FILL_MSB2LSB,
 	    .maxk = 2,
@@ -297,7 +297,7 @@ static void write_le32(uint8_t *dst, uint32_t v)
 }
 
 static void
-write_header(const cfc_params_t *p, int width, int height, size_t encoded)
+write_header(const cf_params_t *p, int width, int height, size_t encoded)
 {
 	cf_file_hdr_t hdr;
 	memset(&hdr, 0, sizeof hdr);
@@ -320,7 +320,7 @@ write_header(const cfc_params_t *p, int width, int height, size_t encoded)
 /* ------------------------------------------------------------------ */
 
 static void
-encode(const cfc_params_t *p, const uint8_t *img, int width, int height)
+encode(const cf_params_t *p, const uint8_t *img, int width, int height)
 {
 	size_t rowbytes = (size_t)((width + 7) / 8);
 	size_t bufsize = rowbytes * (size_t)height * 2 + 4096;
@@ -370,7 +370,7 @@ encode(const cfc_params_t *p, const uint8_t *img, int width, int height)
 
 int main(int argc, char **argv)
 {
-	cfc_params_t p = parse_args(argc, argv);
+	cf_params_t p = parse_args(argc, argv);
 
 	size_t filelen;
 	uint8_t *filebuf = read_file(p.input, &filelen);
