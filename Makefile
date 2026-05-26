@@ -1,5 +1,5 @@
 CC      = cc
-CFLAGS  = -std=c11 -Wall -Wextra -Wpedantic -O2 -g
+CFLAGS  = -Wall -Wextra -Wpedantic -O -g
 CFLAGS += -Wmissing-prototypes -Wstrict-prototypes
 
 LIB     = libccittfax.a
