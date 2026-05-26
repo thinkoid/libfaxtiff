@@ -85,8 +85,8 @@ static void usage(void)
 int main(int argc, char **argv)
 {
 	int opt_raw = 0;
-	const char *opt_input = NULL;
-	const char *opt_output = NULL; /* NULL = stdout */
+	const char *opt_input = 0;
+	const char *opt_output = 0; /* 0 = stdout */
 
 	int opt;
 	while((opt = getopt(argc, argv, "r")) != -1) {
@@ -106,12 +106,12 @@ int main(int argc, char **argv)
 		opt_output = argv[optind];
 
 
-	if(opt_input == NULL)
+	if(0 == opt_input)
 		usage();
 
 	/* Open input */
-	FILE *fin = (!strcmp(opt_input, "-")) ? stdin : fopen(opt_input, "rb");
-	if(!fin)
+	FILE *fin = (0 == strcmp(opt_input, "-")) ? stdin : fopen(opt_input, "rb");
+	if(0 == fin)
 		die2("cannot open input", opt_input);
 
 	/* Read and validate header */
@@ -144,7 +144,7 @@ int main(int argc, char **argv)
 
 	/* Read encoded data */
 	uint8_t *enc = malloc(data_bytes);
-	if(!enc)
+	if(0 == enc)
 		die("out of memory");
 	if(fread(enc, 1, data_bytes, fin) != data_bytes)
 		die("truncated encoded data");
@@ -155,17 +155,17 @@ int main(int argc, char **argv)
 	size_t rowbytes = (size_t)((width + 7) / 8);
 	size_t imgbytes = rowbytes * (size_t)height;
 	uint8_t *img = calloc(1, imgbytes);
-	if(!img)
+	if(0 == img)
 		die("out of memory");
 
 	/* Decode */
 	cf_ctx_t *ctx = cf_init(
 	    (cf_variant_t)hdr.variant, width, (int)hdr.mode_flags,
 	    (int)hdr.fill_order, (int)hdr.maxk);
-	if(!ctx)
+	if(0 == ctx)
 		die("cf_init failed");
 
-	if(!cfd_begin(ctx, enc, data_bytes))
+	if(0 == cfd_begin(ctx, enc, data_bytes))
 		die("cfd_begin failed");
 
 	int errors = 0;
@@ -195,13 +195,13 @@ int main(int argc, char **argv)
 	free(enc);
 
 	/* Write output */
-	FILE *fout = (opt_output == NULL || !strcmp(opt_output, "-"))
+	FILE *fout = (0 == opt_output || 0 == strcmp(opt_output, "-"))
 			 ? stdout
 			 : fopen(opt_output, "wb");
-	if(!fout)
+	if(0 == fout)
 		die2("cannot open output", opt_output);
 
-	if(!opt_raw) {
+	if(0 == opt_raw) {
 		/* PBM P4 header */
 		fprintf(fout, "P4\n%u %u\n", (unsigned)width, (unsigned)height);
 	}

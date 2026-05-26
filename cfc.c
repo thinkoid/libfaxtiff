@@ -46,7 +46,7 @@ typedef struct {
 	int fill;	   /* CF_FILL_MSB2LSB or CF_FILL_LSB2MSB */
 	int maxk;	   /* K factor for G3_2D */
 	int mode;	   /* CF_MODE_* bitfield */
-	const char *input; /* BMP filename; NULL → stdin */
+	const char *input; /* BMP filename; 0 = stdin */
 } cf_params_t;
 
 /* ------------------------------------------------------------------ */
@@ -97,22 +97,22 @@ static cf_params_t parse_args(int argc, char **argv)
 	    .fill = CF_FILL_MSB2LSB,
 	    .maxk = 2,
 	    .mode = CF_MODE_NORTC | CF_MODE_NOEOL,
-	    .input = NULL,
+	    .input = 0,
 	};
 
 	int opt;
 	while((opt = getopt(argc, argv, "v:f:k:ebw")) != -1) {
 		switch(opt) {
 		case 'v':
-			if(!strcmp(optarg, "g3_1d"))
+			if(0 == strcmp(optarg, "g3_1d"))
 				p.variant = CF_G3_1D;
-			else if(!strcmp(optarg, "g3_2d"))
+			else if(0 == strcmp(optarg, "g3_2d"))
 				p.variant = CF_G3_2D;
-			else if(!strcmp(optarg, "g4"))
+			else if(0 == strcmp(optarg, "g4"))
 				p.variant = CF_G4;
-			else if(!strcmp(optarg, "rle"))
+			else if(0 == strcmp(optarg, "rle"))
 				p.variant = CF_RLE;
-			else if(!strcmp(optarg, "rlew"))
+			else if(0 == strcmp(optarg, "rlew"))
 				p.variant = CF_RLEW;
 			else {
 				fprintf(stderr, "cfc: unknown variant '%s'\n",
@@ -121,9 +121,9 @@ static cf_params_t parse_args(int argc, char **argv)
 			}
 			break;
 		case 'f':
-			if(!strcmp(optarg, "msb"))
+			if(0 == strcmp(optarg, "msb"))
 				p.fill = CF_FILL_MSB2LSB;
-			else if(!strcmp(optarg, "lsb"))
+			else if(0 == strcmp(optarg, "lsb"))
 				p.fill = CF_FILL_LSB2MSB;
 			else {
 				fprintf(stderr,
@@ -170,17 +170,17 @@ static cf_params_t parse_args(int argc, char **argv)
 static uint8_t *read_file(const char *path, size_t *len)
 {
 	FILE *f = path ? fopen(path, "rb") : stdin;
-	if(!f)
+	if(0 == f)
 		die2("cannot open", path ? path : "stdin");
 
-	uint8_t *buf = NULL;
+	uint8_t *buf = 0;
 	size_t cap = 0, n = 0;
 
 	for(;;) {
 		if(n >= cap) {
 			cap = cap ? cap * 2 : 0x8000;
 			uint8_t *tmp = realloc(buf, cap);
-			if(!tmp) {
+			if(0 == tmp) {
 				free(buf);
 				die("out of memory");
 			}
@@ -218,7 +218,7 @@ static uint8_t *load_bmp(const uint8_t *filebuf, size_t filelen, int *w, int *h)
 	int ncomp;
 	uint8_t *grey = stbi_load_from_memory(
 	    filebuf, (int)filelen, w, h, &ncomp, STBI_grey);
-	if(!grey)
+	if(0 == grey)
 		die2("failed to load BMP", stbi_failure_reason());
 
 	/* Verify two-colour: every pixel must be 0x00 or 0xFF */
@@ -245,7 +245,7 @@ static uint8_t *to_1bpp(const uint8_t *grey, int w, int h)
 	size_t len = rowbytes * (size_t)h;
 
 	uint8_t *dst = calloc(1, len);
-	if(!dst)
+	if(0 == dst)
 		die("out of memory in to_1bpp");
 
 	for(int row = 0; row < h; row++) {
@@ -302,15 +302,15 @@ encode(const cf_params_t *p, const uint8_t *img, int width, int height)
 	size_t bufsize = rowbytes * (size_t)height * 2 + 4096;
 
 	uint8_t *outbuf = malloc(bufsize);
-	if(!outbuf)
+	if(0 == outbuf)
 		die("out of memory for encode buffer");
 
 	cf_ctx_t *ctx = cf_init(
 	    p->variant, (uint32_t)width, p->mode, p->fill, p->maxk);
-	if(!ctx)
+	if(0 == ctx)
 		die("cf_init failed");
 
-	if(!cfc_begin(ctx, outbuf, bufsize))
+	if(0 == cfc_begin(ctx, outbuf, bufsize))
 		die("cfc_begin failed");
 
 	for(int row = 0; row < height; row++) {
@@ -320,7 +320,7 @@ encode(const cf_params_t *p, const uint8_t *img, int width, int height)
 		}
 	}
 
-	if(!cfc_end(ctx))
+	if(0 == cfc_end(ctx))
 		die("cfc_end failed");
 
 	size_t encoded = cfc_bytes_written(ctx);
