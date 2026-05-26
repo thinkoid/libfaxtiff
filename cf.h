@@ -21,19 +21,19 @@
 /* ------------------------------------------------------------------ */
 
 typedef enum {
-	CF_G3_1D = 0,
-	CF_G3_2D,
-	CF_G4,
-	CF_RLE,
-	CF_RLEW,
+        CF_G3_1D = 0,
+        CF_G3_2D,
+        CF_G4,
+        CF_RLE,
+        CF_RLEW,
 } cf_variant_t;
 
 /* Mode flags (bitfield).  Defaults are 0 for each. */
-#define CF_MODE_NORTC 0x0001	 /* G3: omit RTC at end of data */
-#define CF_MODE_NOEOL 0x0002	 /* G3: no EOL code at end of row */
+#define CF_MODE_NORTC 0x0001     /* G3: omit RTC at end of data */
+#define CF_MODE_NOEOL 0x0002     /* G3: no EOL code at end of row */
 #define CF_MODE_BYTEALIGN 0x0004 /* G3: byte-align each row */
 #define CF_MODE_WORDALIGN 0x0008 /* G3: word-align each row */
-#define CF_MODE_NOEOFB    0x0010 /* G4: omit EOFB at end of data */
+#define CF_MODE_NOEOFB 0x0010    /* G4: omit EOFB at end of data */
 
 /* Fill order of the input/output byte stream. */
 #define CF_FILL_MSB2LSB 1 /* most significant bit first (default) */

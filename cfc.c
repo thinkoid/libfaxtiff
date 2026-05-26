@@ -16,7 +16,6 @@
  */
 
 #include <assert.h>
-#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -28,6 +27,7 @@
 #define STB_IMAGE_IMPLEMENTATION
 #define STBI_ONLY_BMP
 #define STBI_NO_STDIO /* we feed it memory; we do our own I/O */
+
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wunused-function"
 #pragma GCC diagnostic ignored "-Wunused-parameter"
@@ -42,11 +42,11 @@
 /* ------------------------------------------------------------------ */
 
 typedef struct {
-	cf_variant_t variant;
-	int fill;	   /* CF_FILL_MSB2LSB or CF_FILL_LSB2MSB */
-	int maxk;	   /* K factor for G3_2D */
-	int mode;	   /* CF_MODE_* bitfield */
-	const char *input; /* BMP filename; 0 = stdin */
+        cf_variant_t variant;
+        int fill;          /* CF_FILL_MSB2LSB or CF_FILL_LSB2MSB */
+        int maxk;          /* K factor for G3_2D */
+        int mode;          /* CF_MODE_* bitfield */
+        const char *input; /* BMP filename; 0 = stdin */
 } cf_params_t;
 
 /* ------------------------------------------------------------------ */
@@ -55,14 +55,14 @@ typedef struct {
 
 static void die(const char *msg)
 {
-	fprintf(stderr, "cfc: %s\n", msg);
-	exit(1);
+        fprintf(stderr, "cfc: %s\n", msg);
+        exit(1);
 }
 
 static void die2(const char *msg, const char *detail)
 {
-	fprintf(stderr, "cfc: %s: %s\n", msg, detail);
-	exit(1);
+        fprintf(stderr, "cfc: %s: %s\n", msg, detail);
+        exit(1);
 }
 
 /* ------------------------------------------------------------------ */
@@ -71,19 +71,19 @@ static void die2(const char *msg, const char *detail)
 
 static void usage(void)
 {
-	fputs(
-	    "Usage: cfc [options] input.bmp\n"
-	    "\n"
-	    "  -v VARIANT   g3_1d|g3_2d|g4|rle|rlew  (default: g4)\n"
-	    "  -f FILL      msb|lsb                   (default: msb)\n"
-	    "  -k MAXK      K factor for g3_2d: 2|4   (default: 2)\n"
-	    "  -e           include EOL codes (G3)\n"
-	    "  -b           byte-align rows\n"
-	    "  -w           word-align rows\n"
-	    "\n"
-	    "Output is written to stdout.\n",
-	    stderr);
-	exit(1);
+        fputs(
+            "Usage: cfc [options] input.bmp\n"
+            "\n"
+            "  -v VARIANT   g3_1d|g3_2d|g4|rle|rlew  (default: g4)\n"
+            "  -f FILL      msb|lsb                   (default: msb)\n"
+            "  -k MAXK      K factor for g3_2d: 2|4   (default: 2)\n"
+            "  -e           include EOL codes (G3)\n"
+            "  -b           byte-align rows\n"
+            "  -w           word-align rows\n"
+            "\n"
+            "Output is written to stdout.\n",
+            stderr);
+        exit(1);
 }
 
 /* ------------------------------------------------------------------ */
@@ -92,71 +92,72 @@ static void usage(void)
 
 static cf_params_t parse_args(int argc, char **argv)
 {
-	cf_params_t p = {
-	    .variant = CF_G4,
-	    .fill = CF_FILL_MSB2LSB,
-	    .maxk = 2,
-	    .mode = CF_MODE_NORTC | CF_MODE_NOEOL,
-	    .input = 0,
-	};
+        cf_params_t p = {
+            .variant = CF_G4,
+            .fill = CF_FILL_MSB2LSB,
+            .maxk = 2,
+            .mode = CF_MODE_NORTC | CF_MODE_NOEOL,
+            .input = 0,
+        };
 
-	int opt;
-	while((opt = getopt(argc, argv, "v:f:k:ebw")) != -1) {
-		switch(opt) {
-		case 'v':
-			if(0 == strcmp(optarg, "g3_1d"))
-				p.variant = CF_G3_1D;
-			else if(0 == strcmp(optarg, "g3_2d"))
-				p.variant = CF_G3_2D;
-			else if(0 == strcmp(optarg, "g4"))
-				p.variant = CF_G4;
-			else if(0 == strcmp(optarg, "rle"))
-				p.variant = CF_RLE;
-			else if(0 == strcmp(optarg, "rlew"))
-				p.variant = CF_RLEW;
-			else {
-				fprintf(stderr, "cfc: unknown variant '%s'\n",
-				        optarg);
-				usage();
-			}
-			break;
-		case 'f':
-			if(0 == strcmp(optarg, "msb"))
-				p.fill = CF_FILL_MSB2LSB;
-			else if(0 == strcmp(optarg, "lsb"))
-				p.fill = CF_FILL_LSB2MSB;
-			else {
-				fprintf(stderr,
-				        "cfc: unknown fill order '%s'\n",
-				        optarg);
-				usage();
-			}
-			break;
-		case 'k':
-			p.maxk = atoi(optarg);
-			if(p.maxk != 2 && p.maxk != 4) {
-				fprintf(stderr, "cfc: -k must be 2 or 4\n");
-				usage();
-			}
-			break;
-		case 'e':
-			p.mode &= ~(CF_MODE_NORTC | CF_MODE_NOEOL);
-			break;
-		case 'b':
-			p.mode |= CF_MODE_BYTEALIGN;
-			break;
-		case 'w':
-			p.mode |= CF_MODE_WORDALIGN;
-			break;
-		default:
-			usage();
-		}
-	}
+        int opt;
+        while((opt = getopt(argc, argv, "v:f:k:ebw")) != -1) {
+                switch(opt) {
+                case 'v':
+                        if(0 == strcmp(optarg, "g3_1d"))
+                                p.variant = CF_G3_1D;
+                        else if(0 == strcmp(optarg, "g3_2d"))
+                                p.variant = CF_G3_2D;
+                        else if(0 == strcmp(optarg, "g4"))
+                                p.variant = CF_G4;
+                        else if(0 == strcmp(optarg, "rle"))
+                                p.variant = CF_RLE;
+                        else if(0 == strcmp(optarg, "rlew"))
+                                p.variant = CF_RLEW;
+                        else {
+                                fprintf(
+                                    stderr, "cfc: unknown variant '%s'\n",
+                                    optarg);
+                                usage();
+                        }
+                        break;
+                case 'f':
+                        if(0 == strcmp(optarg, "msb"))
+                                p.fill = CF_FILL_MSB2LSB;
+                        else if(0 == strcmp(optarg, "lsb"))
+                                p.fill = CF_FILL_LSB2MSB;
+                        else {
+                                fprintf(
+                                    stderr, "cfc: unknown fill order '%s'\n",
+                                    optarg);
+                                usage();
+                        }
+                        break;
+                case 'k':
+                        p.maxk = atoi(optarg);
+                        if(p.maxk != 2 && p.maxk != 4) {
+                                fprintf(stderr, "cfc: -k must be 2 or 4\n");
+                                usage();
+                        }
+                        break;
+                case 'e':
+                        p.mode &= ~(CF_MODE_NORTC | CF_MODE_NOEOL);
+                        break;
+                case 'b':
+                        p.mode |= CF_MODE_BYTEALIGN;
+                        break;
+                case 'w':
+                        p.mode |= CF_MODE_WORDALIGN;
+                        break;
+                default:
+                        usage();
+                }
+        }
 
-	if(optind >= argc)
-		usage();
-	p.input = argv[optind];
-	return p;
+        if(optind >= argc)
+                usage();
+        p.input = argv[optind];
+        return p;
 }
 
 /* ------------------------------------------------------------------ */
@@ -167,40 +168,40 @@ static cf_params_t parse_args(int argc, char **argv)
  * Read an entire file into a heap buffer.
  * Returns the buffer (caller frees) and sets *len.
  */
-static uint8_t *read_file(const char *path, size_t *len)
+static unsigned char *read_file(const char *path, size_t *len)
 {
-	FILE *f = path ? fopen(path, "rb") : stdin;
-	if(0 == f)
-		die2("cannot open", path ? path : "stdin");
+        FILE *f = path ? fopen(path, "rb") : stdin;
+        if(0 == f)
+                die2("cannot open", path ? path : "stdin");
 
-	uint8_t *buf = 0;
-	size_t cap = 0, n = 0;
+        unsigned char *buf = 0;
+        size_t cap = 0, n = 0;
 
-	for(;;) {
-		if(n >= cap) {
-			cap = cap ? cap * 2 : 0x8000;
-			uint8_t *tmp = realloc(buf, cap);
-			if(0 == tmp) {
-				free(buf);
-				die("out of memory");
-			}
-			buf = tmp;
-		}
-		size_t r = fread(buf + n, 1, cap - n, f);
-		if(r == 0)
-			break;
-		n += r;
-	}
+        for(;;) {
+                if(n >= cap) {
+                        cap = cap ? cap * 2 : 0x8000;
+                        unsigned char *tmp = realloc(buf, cap);
+                        if(0 == tmp) {
+                                free(buf);
+                                die("out of memory");
+                        }
+                        buf = tmp;
+                }
+                size_t r = fread(buf + n, 1, cap - n, f);
+                if(r == 0)
+                        break;
+                n += r;
+        }
 
-	if(ferror(f)) {
-		free(buf);
-		die2("read error", path ? path : "stdin");
-	}
+        if(ferror(f)) {
+                free(buf);
+                die2("read error", path ? path : "stdin");
+        }
 
-	if(f != stdin)
-		fclose(f);
-	*len = n;
-	return buf;
+        if(f != stdin)
+                fclose(f);
+        *len = n;
+        return buf;
 }
 
 /* ------------------------------------------------------------------ */
@@ -213,24 +214,26 @@ static uint8_t *read_file(const char *path, size_t *len)
  * Returns a heap buffer (caller frees), sets *w and *h.
  * Dies on any error.
  */
-static uint8_t *load_bmp(const uint8_t *filebuf, size_t filelen, int *w, int *h)
+static unsigned char *
+load_bmp(const unsigned char *buf, size_t len, int *w, int *h)
 {
-	int ncomp;
-	uint8_t *grey = stbi_load_from_memory(
-	    filebuf, (int)filelen, w, h, &ncomp, STBI_grey);
-	if(0 == grey)
-		die2("failed to load BMP", stbi_failure_reason());
+        int unused;
 
-	/* Verify two-colour: every pixel must be 0x00 or 0xFF */
-	int npx = *w * *h;
-	for(int i = 0; i < npx; i++) {
-		if(grey[i] != 0x00 && grey[i] != 0xFF) {
-			stbi_image_free(grey);
-			die("input is not a two-colour (monochrome) BMP");
-		}
-	}
+        unsigned char *img = stbi_load_from_memory(
+            buf, (int)len, w, h, &unused, STBI_grey);
 
-	return grey;
+        if(0 == img)
+                die2("failed to load BMP", stbi_failure_reason());
+
+        /* Verify two-colour: every pixel must be 0x00 or 0xFF */
+        for(int i = 0; i < *w * *h; i++) {
+                if(img[i] != 0x00 && img[i] != 0xFF) {
+                        stbi_image_free(img);
+                        die("input is not a two-colour (monochrome) BMP");
+                }
+        }
+
+        return img;
 }
 
 /*
@@ -239,127 +242,131 @@ static uint8_t *load_bmp(const uint8_t *filebuf, size_t filelen, int *w, int *h)
  * Black pixel (0x00) → bit 1; white pixel (0xFF) → bit 0.
  * Returns a heap buffer (caller frees).
  */
-static uint8_t *to_1bpp(const uint8_t *grey, int w, int h)
+static unsigned char *to_1bpp(const unsigned char *grey, int w, int h)
 {
-	size_t rowbytes = (size_t)((w + 7) / 8);
-	size_t len = rowbytes * (size_t)h;
+        size_t rowbytes = (size_t)((w + 7) / 8);
 
-	uint8_t *dst = calloc(1, len);
-	if(0 == dst)
-		die("out of memory in to_1bpp");
+        unsigned char *dst = calloc(1, rowbytes * (size_t)h);
+        if(0 == dst)
+                die("out of memory in to_1bpp");
 
-	for(int row = 0; row < h; row++) {
-		const uint8_t *src = grey + row * w;
-		uint8_t *out = dst + row * rowbytes;
-		for(int col = 0; col < w; col++) {
-			if(src[col] == 0x00) /* black → set bit */
-				out[col >> 3] |= (uint8_t)(0x80 >> (col & 7));
-		}
-	}
+        for(int row = 0; row < h; row++) {
+                const unsigned char *src = grey + row * w;
+                unsigned char *out = dst + row * rowbytes;
+                for(int col = 0; col < w; col++) {
+                        if(src[col] == 0x00) /* black → set bit */
+                                out[col >> 3] |= (unsigned char)(0x80 >>
+                                                                 (col & 7));
+                }
+        }
 
-	return dst;
+        return dst;
 }
 
 /* ------------------------------------------------------------------ */
 /* Header output                                                        */
 /* ------------------------------------------------------------------ */
 
-static void write_le32(uint8_t *dst, uint32_t v)
+static void write_le32(unsigned char *dst, unsigned int v)
 {
-	dst[0] = (uint8_t)(v);
-	dst[1] = (uint8_t)(v >> 8);
-	dst[2] = (uint8_t)(v >> 16);
-	dst[3] = (uint8_t)(v >> 24);
+        dst[0] = (unsigned char)(v);
+        dst[1] = (unsigned char)(v >> 8);
+        dst[2] = (unsigned char)(v >> 16);
+        dst[3] = (unsigned char)(v >> 24);
 }
 
 static void
 write_header(const cf_params_t *p, int width, int height, size_t encoded)
 {
-	cf_file_hdr_t hdr;
-	memset(&hdr, 0, sizeof hdr);
-	write_le32((uint8_t *)&hdr.magic, CF_FILE_MAGIC);
-	hdr.version = CF_FILE_VERSION;
-	hdr.variant = (uint8_t)p->variant;
-	hdr.fill_order = (uint8_t)p->fill;
-	hdr.mode_flags = (uint8_t)p->mode;
-	write_le32((uint8_t *)&hdr.width, (uint32_t)width);
-	write_le32((uint8_t *)&hdr.height, (uint32_t)height);
-	hdr.maxk = (uint8_t)p->maxk;
-	write_le32((uint8_t *)&hdr.data_bytes, (uint32_t)encoded);
+        cf_file_hdr_t hdr = {0};
 
-	if(fwrite(&hdr, sizeof hdr, 1, stdout) != 1)
-		die("header write failed");
+        write_le32((unsigned char *)&hdr.magic, CF_FILE_MAGIC);
+
+        hdr.version = CF_FILE_VERSION;
+        hdr.variant = (unsigned char)p->variant;
+        hdr.fill_order = (unsigned char)p->fill;
+        hdr.mode_flags = (unsigned char)p->mode;
+
+        write_le32((unsigned char *)&hdr.width, (unsigned int)width);
+        write_le32((unsigned char *)&hdr.height, (unsigned int)height);
+
+        hdr.maxk = (unsigned char)p->maxk;
+
+        write_le32((unsigned char *)&hdr.data_bytes, (unsigned int)encoded);
+
+        if(fwrite(&hdr, sizeof hdr, 1, stdout) != 1)
+                die("header write failed");
 }
 
 /* ------------------------------------------------------------------ */
-/* Encode                                                               */
+/* Encode                                                              */
 /* ------------------------------------------------------------------ */
 
 static void
-encode(const cf_params_t *p, const uint8_t *img, int width, int height)
+encode(const cf_params_t *p, const unsigned char *img, int width, int height)
 {
-	size_t rowbytes = (size_t)((width + 7) / 8);
-	size_t bufsize = rowbytes * (size_t)height * 2 + 4096;
+        size_t rowbytes = (size_t)((width + 7) / 8);
+        size_t bufsize = rowbytes * (size_t)height * 2 + 4096;
 
-	uint8_t *outbuf = malloc(bufsize);
-	if(0 == outbuf)
-		die("out of memory for encode buffer");
+        unsigned char *outbuf = malloc(bufsize);
+        if(0 == outbuf)
+                die("out of memory for encode buffer");
 
-	cf_ctx_t *ctx = cf_init(
-	    p->variant, (uint32_t)width, p->mode, p->fill, p->maxk);
-	if(0 == ctx)
-		die("cf_init failed");
+        cf_ctx_t *ctx = cf_init(
+            p->variant, (unsigned int)width, p->mode, p->fill, p->maxk);
+        if(0 == ctx)
+                die("cf_init failed");
 
-	if(0 == cfc_begin(ctx, outbuf, bufsize))
-		die("cfc_begin failed");
+        if(0 == cfc_begin(ctx, outbuf, bufsize))
+                die("cfc_begin failed");
 
-	for(int row = 0; row < height; row++) {
-		if(cfc_row(ctx, img + (size_t)row * rowbytes, rowbytes) <= 0) {
-			fprintf(stderr, "cfc: encode failed at row %d\n", row);
-			exit(1);
-		}
-	}
+        for(int row = 0; row < height; row++) {
+                if(cfc_row(ctx, img + (size_t)row * rowbytes, rowbytes) <= 0) {
+                        fprintf(stderr, "cfc: encode failed at row %d\n", row);
+                        exit(1);
+                }
+        }
 
-	if(0 == cfc_end(ctx))
-		die("cfc_end failed");
+        if(0 == cfc_end(ctx))
+                die("cfc_end failed");
 
-	size_t encoded = cfc_bytes_written(ctx);
-	cf_free(ctx);
+        size_t encoded = cfc_bytes_written(ctx);
+        cf_free(ctx);
 
-	write_header(p, width, height, encoded);
+        write_header(p, width, height, encoded);
 
-	if(fwrite(outbuf, 1, encoded, stdout) != encoded)
-		die("data write failed");
+        if(fwrite(outbuf, 1, encoded, stdout) != encoded)
+                die("data write failed");
 
-	free(outbuf);
+        free(outbuf);
 
-	fprintf(
-	    stderr,
-	    "cfc: %dx%d px, variant=%d, %zu raw → %zu encoded bytes (%.1f%%)\n",
-	    width, height, (int)p->variant, rowbytes * (size_t)height, encoded,
-	    100.0 * (double)encoded / (double)(rowbytes * (size_t)height));
+        fprintf(
+            stderr,
+            "cfc: %dx%d px, variant=%d, %zu raw → %zu encoded bytes (%.1f%%)\n",
+            width, height, (int)p->variant, rowbytes * (size_t)height, encoded,
+            100.0 * (double)encoded / (double)(rowbytes * (size_t)height));
 }
 
 /* ------------------------------------------------------------------ */
-/* main                                                                 */
+/* main                                                                */
 /* ------------------------------------------------------------------ */
 
 int main(int argc, char **argv)
 {
-	cf_params_t p = parse_args(argc, argv);
+        cf_params_t p = parse_args(argc, argv);
 
-	size_t filelen;
-	uint8_t *filebuf = read_file(p.input, &filelen);
+        size_t filelen;
+        unsigned char *filebuf = read_file(p.input, &filelen);
 
-	int width, height;
-	uint8_t *grey = load_bmp(filebuf, filelen, &width, &height);
-	free(filebuf);
+        int width, height;
+        unsigned char *grey = load_bmp(filebuf, filelen, &width, &height);
+        free(filebuf);
 
-	uint8_t *img = to_1bpp(grey, width, height);
-	stbi_image_free(grey);
+        unsigned char *img = to_1bpp(grey, width, height);
+        stbi_image_free(grey);
 
-	encode(&p, img, width, height);
-	free(img);
+        encode(&p, img, width, height);
+        free(img);
 
-	return 0;
+        return 0;
 }

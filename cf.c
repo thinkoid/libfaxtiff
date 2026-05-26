@@ -90,7 +90,7 @@ static const unsigned char NoBitRevTable[256] = {
 /* Called from fax3.c — returns the appropriate byte-reversal lookup table. */
 const unsigned char *cf_bit_rev_table(int reversed)
 {
-	return reversed ? BitRevTable : NoBitRevTable;
+        return reversed ? BitRevTable : NoBitRevTable;
 }
 
 /* ------------------------------------------------------------------ */
@@ -99,12 +99,12 @@ const unsigned char *cf_bit_rev_table(int reversed)
 
 void cf_log(cf_log_level_t level, const char *module, const char *fmt, ...)
 {
-	va_list ap;
-	va_start(ap, fmt);
-	fprintf(stderr, "[%s] %s: ", level == CF_LOG_ERROR ? "E" : "W", module);
-	vfprintf(stderr, fmt, ap);
-	fputc('\n', stderr);
-	va_end(ap);
+        va_list ap;
+        va_start(ap, fmt);
+        fprintf(stderr, "[%s] %s: ", level == CF_LOG_ERROR ? "E" : "W", module);
+        vfprintf(stderr, fmt, ap);
+        fputc('\n', stderr);
+        va_end(ap);
 }
 
 /* ------------------------------------------------------------------ */
@@ -115,63 +115,63 @@ cf_ctx_t *cf_init(
     cf_variant_t variant, uint32_t width, int mode_flags, int fill_order,
     int maxk)
 {
-	cf_ctx_t *sp = calloc(1, sizeof(cf_ctx_t));
-	if(!sp)
-		return NULL;
+        cf_ctx_t *sp = calloc(1, sizeof(cf_ctx_t));
+        if(!sp)
+                return NULL;
 
-	sp->variant = variant;
-	sp->rowpixels = width;
-	sp->rowbytes = (tmsize_t)((width + 7) / 8);
-	sp->mode = mode_flags;
-	sp->fill = _TIFFFax3fillruns;
+        sp->variant = variant;
+        sp->rowpixels = width;
+        sp->rowbytes = (tmsize_t)((width + 7) / 8);
+        sp->mode = mode_flags;
+        sp->fill = _TIFFFax3fillruns;
 
-	/* Bit reversal: decoder does its own reversal, so for decode we want
-	 * the reversed table (MSB2LSB storage → LSB2MSB bit order for the FSM).
-	 * Match libtiff behaviour: reversed = (fill_order !=
-	 * FILLORDER_LSB2MSB). */
-	sp->bitmap = (fill_order == CF_FILL_LSB2MSB) ? NoBitRevTable
-						     : BitRevTable;
+        /* Bit reversal: decoder does its own reversal, so for decode we want
+         * the reversed table (MSB2LSB storage → LSB2MSB bit order for the FSM).
+         * Match libtiff behaviour: reversed = (fill_order !=
+         * FILLORDER_LSB2MSB). */
+        sp->bitmap = (fill_order == CF_FILL_LSB2MSB) ? NoBitRevTable
+                                                     : BitRevTable;
 
-	/* groupoptions: used by Fax3SetupState to decide whether a refline
-	 * is needed and by is2DEncoding() macro. */
-	switch(variant) {
-	case CF_G3_2D:
-		sp->groupoptions = GROUP3OPT_2DENCODING;
-		sp->maxk = (maxk > 0) ? maxk : 2;
-		break;
-	case CF_G4:
-		sp->groupoptions = 0;
-		sp->maxk = 0;
-		break;
-	case CF_RLE:
-		sp->mode |= CF_MODE_NOEOL | CF_MODE_BYTEALIGN;
-		sp->maxk = 0;
-		break;
-	case CF_RLEW:
-		sp->mode |= CF_MODE_NOEOL | CF_MODE_WORDALIGN;
-		sp->maxk = 0;
-		break;
-	default: /* CF_G3_1D */
-		sp->groupoptions = 0;
-		sp->maxk = 0;
-		break;
-	}
+        /* groupoptions: used by Fax3SetupState to decide whether a refline
+         * is needed and by is2DEncoding() macro. */
+        switch(variant) {
+        case CF_G3_2D:
+                sp->groupoptions = GROUP3OPT_2DENCODING;
+                sp->maxk = (maxk > 0) ? maxk : 2;
+                break;
+        case CF_G4:
+                sp->groupoptions = 0;
+                sp->maxk = 0;
+                break;
+        case CF_RLE:
+                sp->mode |= CF_MODE_NOEOL | CF_MODE_BYTEALIGN;
+                sp->maxk = 0;
+                break;
+        case CF_RLEW:
+                sp->mode |= CF_MODE_NOEOL | CF_MODE_WORDALIGN;
+                sp->maxk = 0;
+                break;
+        default: /* CF_G3_1D */
+                sp->groupoptions = 0;
+                sp->maxk = 0;
+                break;
+        }
 
-	if(!Fax3SetupState(sp)) {
-		free(sp);
-		return NULL;
-	}
+        if(!Fax3SetupState(sp)) {
+                free(sp);
+                return NULL;
+        }
 
-	return sp;
+        return sp;
 }
 
 void cf_free(cf_ctx_t *sp)
 {
-	if(!sp)
-		return;
-	free(sp->runs);
-	free(sp->refline);
-	free(sp);
+        if(!sp)
+                return;
+        free(sp->runs);
+        free(sp->refline);
+        free(sp);
 }
 
 /* ------------------------------------------------------------------ */
@@ -180,44 +180,44 @@ void cf_free(cf_ctx_t *sp)
 
 int cfd_begin(cf_ctx_t *sp, const uint8_t *src, size_t srclen)
 {
-	assert(sp);
-	/* Cast away const: the cursor is written back via UNCACHE_STATE, but
-	 * the underlying bytes are never modified during decode. */
-	sp->rawcp = (uint8_t *)(uintptr_t)src;
-	sp->rawcc = (tmsize_t)srclen;
+        assert(sp);
+        /* Cast away const: the cursor is written back via UNCACHE_STATE, but
+         * the underlying bytes are never modified during decode. */
+        sp->rawcp = (uint8_t *)(uintptr_t)src;
+        sp->rawcc = (tmsize_t)srclen;
 
-	/* Reset per-strip counters */
-	sp->eofReachedCount = 0;
-	sp->eolReachedCount = 0;
-	sp->unexpectedReachedCount = 0;
+        /* Reset per-strip counters */
+        sp->eofReachedCount = 0;
+        sp->eolReachedCount = 0;
+        sp->unexpectedReachedCount = 0;
 
-	return Fax3PreDecode(sp, 0);
+        return Fax3PreDecode(sp, 0);
 }
 
 int cfd_row(cf_ctx_t *sp, uint8_t *dst, size_t dstlen)
 {
-	assert(sp);
-	if(sp->rawcc <= 0)
-		return 0; /* clean end of input */
+        assert(sp);
+        if(sp->rawcc <= 0)
+                return 0; /* clean end of input */
 
-	int ret;
-	switch(sp->variant) {
-	case CF_G3_2D:
-		ret = Fax3Decode2D(sp, dst, (tmsize_t)dstlen, 0);
-		break;
-	case CF_G4:
-		ret = Fax4Decode(sp, dst, (tmsize_t)dstlen, 0);
-		break;
-	case CF_RLE:
-	case CF_RLEW:
-		ret = Fax3DecodeRLE(sp, dst, (tmsize_t)dstlen, 0);
-		break;
-	default: /* CF_G3_1D */
-		ret = Fax3Decode1D(sp, dst, (tmsize_t)dstlen, 0);
-		break;
-	}
-	sp->line++;
-	return ret;
+        int ret;
+        switch(sp->variant) {
+        case CF_G3_2D:
+                ret = Fax3Decode2D(sp, dst, (tmsize_t)dstlen, 0);
+                break;
+        case CF_G4:
+                ret = Fax4Decode(sp, dst, (tmsize_t)dstlen, 0);
+                break;
+        case CF_RLE:
+        case CF_RLEW:
+                ret = Fax3DecodeRLE(sp, dst, (tmsize_t)dstlen, 0);
+                break;
+        default: /* CF_G3_1D */
+                ret = Fax3Decode1D(sp, dst, (tmsize_t)dstlen, 0);
+                break;
+        }
+        sp->line++;
+        return ret;
 }
 
 /* ------------------------------------------------------------------ */
@@ -226,53 +226,53 @@ int cfd_row(cf_ctx_t *sp, uint8_t *dst, size_t dstlen)
 
 int cfc_begin(cf_ctx_t *sp, uint8_t *dst, size_t dstlen)
 {
-	assert(sp);
-	sp->rawcp = dst;
-	sp->rawcc = (tmsize_t)dstlen;
-	sp->enc_buf_start = dst;
-	sp->enc_buf_len = dstlen;
+        assert(sp);
+        sp->rawcp = dst;
+        sp->rawcc = (tmsize_t)dstlen;
+        sp->enc_buf_start = dst;
+        sp->enc_buf_len = dstlen;
 
-	return Fax3PreEncode(sp, 0);
+        return Fax3PreEncode(sp, 0);
 }
 
 int cfc_row(cf_ctx_t *sp, const uint8_t *src, size_t srclen)
 {
-	assert(sp);
-	int ret;
-	switch(sp->variant) {
-	case CF_G4:
-		ret = Fax4Encode(
-		    sp, (uint8_t *)(uintptr_t)src, (tmsize_t)srclen, 0);
-		break;
-	default:
-		ret = Fax3Encode(
-		    sp, (uint8_t *)(uintptr_t)src, (tmsize_t)srclen, 0);
-		break;
-	}
-	sp->line++;
-	return ret;
+        assert(sp);
+        int ret;
+        switch(sp->variant) {
+        case CF_G4:
+                ret = Fax4Encode(
+                    sp, (uint8_t *)(uintptr_t)src, (tmsize_t)srclen, 0);
+                break;
+        default:
+                ret = Fax3Encode(
+                    sp, (uint8_t *)(uintptr_t)src, (tmsize_t)srclen, 0);
+                break;
+        }
+        sp->line++;
+        return ret;
 }
 
 int cfc_end(cf_ctx_t *sp)
 {
-	assert(sp);
-	int ret;
-	switch(sp->variant) {
-	case CF_G4:
-		ret = Fax4PostEncode(sp);
-		break;
-	default:
-		ret = Fax3PostEncode(sp);
-		break;
-	}
-	return ret;
+        assert(sp);
+        int ret;
+        switch(sp->variant) {
+        case CF_G4:
+                ret = Fax4PostEncode(sp);
+                break;
+        default:
+                ret = Fax3PostEncode(sp);
+                break;
+        }
+        return ret;
 }
 
 size_t cfc_bytes_written(const cf_ctx_t *sp)
 {
-	assert(sp);
-	if(!sp->enc_buf_start)
-		return 0;
-	/* rawcp has been advanced past the last byte written. */
-	return (size_t)(sp->rawcp - sp->enc_buf_start);
+        assert(sp);
+        if(!sp->enc_buf_start)
+                return 0;
+        /* rawcp has been advanced past the last byte written. */
+        return (size_t)(sp->rawcp - sp->enc_buf_start);
 }

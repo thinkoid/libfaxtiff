@@ -85,12 +85,12 @@ _TIFFFax3fillruns(unsigned char *, uint32_t *, uint32_t *, uint32_t);
  */
 /* really depends on it. See http://bugzilla.maptools.org/show_bug.cgi?id=2636
  */
-typedef struct {	     /* state table entry */
-	unsigned char State; /* see above */
-	unsigned char Width; /* width of code in bits */
-	uint32_t
-	    Param; /* unsigned 32-bit run length in bits (holds on 16 bit
-		      actually, but cannot be changed. See above warning) */
+typedef struct {             /* state table entry */
+        unsigned char State; /* see above */
+        unsigned char Width; /* width of code in bits */
+        uint32_t
+            Param; /* unsigned 32-bit run length in bits (holds on 16 bit
+                      actually, but cannot be changed. See above warning) */
 } TIFFFaxTabEnt;
 
 extern const TIFFFaxTabEnt TIFFFaxMainTable[];
@@ -141,54 +141,54 @@ extern const TIFFFaxTabEnt TIFFFaxBlackTable[];
  */
 #ifndef NeedBits8
 #define NeedBits8(n, eoflab)                                                   \
-	do {                                                                   \
-		if(BitsAvail < (n)) {                                          \
-			if(EndOfData()) {                                      \
-				if(BitsAvail == 0) /* no valid bits */         \
-					goto eoflab;                           \
-				BitsAvail = (n); /* pad with zeros */          \
-			} else {                                               \
-				BitAcc |= ((uint32_t)bitmap[*cp++])            \
-					  << BitsAvail;                        \
-				BitsAvail += 8;                                \
-			}                                                      \
-		}                                                              \
-	} while(0)
+        do {                                                                   \
+                if(BitsAvail < (n)) {                                          \
+                        if(EndOfData()) {                                      \
+                                if(BitsAvail == 0) /* no valid bits */         \
+                                        goto eoflab;                           \
+                                BitsAvail = (n); /* pad with zeros */          \
+                        } else {                                               \
+                                BitAcc |= ((uint32_t)bitmap[*cp++])            \
+                                          << BitsAvail;                        \
+                                BitsAvail += 8;                                \
+                        }                                                      \
+                }                                                              \
+        } while(0)
 #endif
 #ifndef NeedBits16
 #define NeedBits16(n, eoflab)                                                  \
-	do {                                                                   \
-		if(BitsAvail < (n)) {                                          \
-			if(EndOfData()) {                                      \
-				if(BitsAvail == 0) /* no valid bits */         \
-					goto eoflab;                           \
-				BitsAvail = (n); /* pad with zeros */          \
-			} else {                                               \
-				BitAcc |= ((uint32_t)bitmap[*cp++])            \
-					  << BitsAvail;                        \
-				if((BitsAvail += 8) < (n)) {                   \
-					if(EndOfData()) {                      \
-						/* NB: we know BitsAvail is    \
-						 * non-zero here */            \
-						BitsAvail =                    \
-						    (n); /* pad with zeros */  \
-					} else {                               \
-						BitAcc |=                      \
-						    ((uint32_t)bitmap[*cp++])  \
-						    << BitsAvail;              \
-						BitsAvail += 8;                \
-					}                                      \
-				}                                              \
-			}                                                      \
-		}                                                              \
-	} while(0)
+        do {                                                                   \
+                if(BitsAvail < (n)) {                                          \
+                        if(EndOfData()) {                                      \
+                                if(BitsAvail == 0) /* no valid bits */         \
+                                        goto eoflab;                           \
+                                BitsAvail = (n); /* pad with zeros */          \
+                        } else {                                               \
+                                BitAcc |= ((uint32_t)bitmap[*cp++])            \
+                                          << BitsAvail;                        \
+                                if((BitsAvail += 8) < (n)) {                   \
+                                        if(EndOfData()) {                      \
+                                                /* NB: we know BitsAvail is    \
+                                                 * non-zero here */            \
+                                                BitsAvail =                    \
+                                                    (n); /* pad with zeros */  \
+                                        } else {                               \
+                                                BitAcc |=                      \
+                                                    ((uint32_t)bitmap[*cp++])  \
+                                                    << BitsAvail;              \
+                                                BitsAvail += 8;                \
+                                        }                                      \
+                                }                                              \
+                        }                                                      \
+                }                                                              \
+        } while(0)
 #endif
 #define GetBits(n) (BitAcc & ((1 << (n)) - 1))
 #define ClrBits(n)                                                             \
-	do {                                                                   \
-		BitsAvail -= (n);                                              \
-		BitAcc >>= (n);                                                \
-	} while(0)
+        do {                                                                   \
+                BitsAvail -= (n);                                              \
+                BitAcc >>= (n);                                                \
+        } while(0)
 
 #ifdef FAX3_DEBUG
 static const char *StateNames[] = {
@@ -197,71 +197,71 @@ static const char *StateNames[] = {
 };
 #define DEBUG_SHOW putchar(BitAcc & (1 << t) ? '1' : '0')
 #define LOOKUP8(wid, tab, eoflab)                                              \
-	do {                                                                   \
-		int t;                                                         \
-		NeedBits8(wid, eoflab);                                        \
-		TabEnt = tab + GetBits(wid);                                   \
-		printf(                                                        \
-		    "%08lX/%d: %s%5d\t", (long)BitAcc, BitsAvail,              \
-		    StateNames[TabEnt->State], TabEnt->Param);                 \
-		for(t = 0; t < TabEnt->Width; t++)                             \
-			DEBUG_SHOW;                                            \
-		putchar('\n');                                                 \
-		fflush(stdout);                                                \
-		ClrBits(TabEnt->Width);                                        \
-	} while(0)
+        do {                                                                   \
+                int t;                                                         \
+                NeedBits8(wid, eoflab);                                        \
+                TabEnt = tab + GetBits(wid);                                   \
+                printf(                                                        \
+                    "%08lX/%d: %s%5d\t", (long)BitAcc, BitsAvail,              \
+                    StateNames[TabEnt->State], TabEnt->Param);                 \
+                for(t = 0; t < TabEnt->Width; t++)                             \
+                        DEBUG_SHOW;                                            \
+                putchar('\n');                                                 \
+                fflush(stdout);                                                \
+                ClrBits(TabEnt->Width);                                        \
+        } while(0)
 #define LOOKUP16(wid, tab, eoflab)                                             \
-	do {                                                                   \
-		int t;                                                         \
-		NeedBits16(wid, eoflab);                                       \
-		TabEnt = tab + GetBits(wid);                                   \
-		printf(                                                        \
-		    "%08lX/%d: %s%5d\t", (long)BitAcc, BitsAvail,              \
-		    StateNames[TabEnt->State], TabEnt->Param);                 \
-		for(t = 0; t < TabEnt->Width; t++)                             \
-			DEBUG_SHOW;                                            \
-		putchar('\n');                                                 \
-		fflush(stdout);                                                \
-		ClrBits(TabEnt->Width);                                        \
-	} while(0)
+        do {                                                                   \
+                int t;                                                         \
+                NeedBits16(wid, eoflab);                                       \
+                TabEnt = tab + GetBits(wid);                                   \
+                printf(                                                        \
+                    "%08lX/%d: %s%5d\t", (long)BitAcc, BitsAvail,              \
+                    StateNames[TabEnt->State], TabEnt->Param);                 \
+                for(t = 0; t < TabEnt->Width; t++)                             \
+                        DEBUG_SHOW;                                            \
+                putchar('\n');                                                 \
+                fflush(stdout);                                                \
+                ClrBits(TabEnt->Width);                                        \
+        } while(0)
 
 #define SETVALUE(x)                                                            \
-	do {                                                                   \
-		*pa++ = RunLength + (x);                                       \
-		printf("SETVALUE: %d\t%d\n", RunLength + (x), a0);             \
-		a0 += x;                                                       \
-		RunLength = 0;                                                 \
-	} while(0)
+        do {                                                                   \
+                *pa++ = RunLength + (x);                                       \
+                printf("SETVALUE: %d\t%d\n", RunLength + (x), a0);             \
+                a0 += x;                                                       \
+                RunLength = 0;                                                 \
+        } while(0)
 #else
 #define LOOKUP8(wid, tab, eoflab)                                              \
-	do {                                                                   \
-		NeedBits8(wid, eoflab);                                        \
-		TabEnt = tab + GetBits(wid);                                   \
-		ClrBits(TabEnt->Width);                                        \
-	} while(0)
+        do {                                                                   \
+                NeedBits8(wid, eoflab);                                        \
+                TabEnt = tab + GetBits(wid);                                   \
+                ClrBits(TabEnt->Width);                                        \
+        } while(0)
 #define LOOKUP16(wid, tab, eoflab)                                             \
-	do {                                                                   \
-		NeedBits16(wid, eoflab);                                       \
-		TabEnt = tab + GetBits(wid);                                   \
-		ClrBits(TabEnt->Width);                                        \
-	} while(0)
+        do {                                                                   \
+                NeedBits16(wid, eoflab);                                       \
+                TabEnt = tab + GetBits(wid);                                   \
+                ClrBits(TabEnt->Width);                                        \
+        } while(0)
 
 /*
  * Append a run to the run length array for the
  * current row and reset decoding state.
  */
 #define SETVALUE(x)                                                            \
-	do {                                                                   \
-		if(pa >= thisrun + sp->nruns) {                                \
-			cf_log(                                                \
-			    CF_LOG_ERROR, module, "Buffer overflow at row %u", \
-			    (unsigned)sp->line);                               \
-			return (-1);                                           \
-		}                                                              \
-		*pa++ = RunLength + (x);                                       \
-		a0 += (x);                                                     \
-		RunLength = 0;                                                 \
-	} while(0)
+        do {                                                                   \
+                if(pa >= thisrun + sp->nruns) {                                \
+                        cf_log(                                                \
+                            CF_LOG_ERROR, module, "Buffer overflow at row %u", \
+                            (unsigned)sp->line);                               \
+                        return (-1);                                           \
+                }                                                              \
+                *pa++ = RunLength + (x);                                       \
+                a0 += (x);                                                     \
+                RunLength = 0;                                                 \
+        } while(0)
 #endif
 
 /*
@@ -275,35 +275,35 @@ static const char *StateNames[] = {
  * bit that is part of the EOL code.
  */
 #define SYNC_EOL(eoflab, retrywithouteol)                                      \
-	do {                                                                   \
-		if(!(sp->mode & CF_MODE_NOEOL)) /* skip EOL, if not present */ \
-		{                                                              \
-			if(EOLcnt == 0) {                                      \
-				for(;;) {                                      \
-					NeedBits16(11, eoflab);                \
-					if(GetBits(11) == 0)                   \
-						break; /* EOL found */         \
-					ClrBits(1);                            \
-				}                                              \
-			}                                                      \
-			/* Now move after EOL or detect missing EOL. */        \
-			for(;;) {                                              \
-				NeedBits8(8, noEOLFound);                      \
-				if(GetBits(8))                                 \
-					break;                                 \
-				ClrBits(8);                                    \
-			}                                                      \
-			while(GetBits(1) == 0)                                 \
-				ClrBits(1);                                    \
-			ClrBits(1); /* EOL bit */                              \
-			EOLcnt = 0; /* reset EOL counter/flag */               \
-			break;	    /* existing EOL skipped, leave macro */    \
-		noEOLFound:                                                    \
-			sp->mode |= CF_MODE_NOEOL;                             \
-			tryG3WithoutEOL(a0);                                   \
-			goto retrywithouteol;                                  \
-		}                                                              \
-	} while(0)
+        do {                                                                   \
+                if(!(sp->mode & CF_MODE_NOEOL)) /* skip EOL, if not present */ \
+                {                                                              \
+                        if(EOLcnt == 0) {                                      \
+                                for(;;) {                                      \
+                                        NeedBits16(11, eoflab);                \
+                                        if(GetBits(11) == 0)                   \
+                                                break; /* EOL found */         \
+                                        ClrBits(1);                            \
+                                }                                              \
+                        }                                                      \
+                        /* Now move after EOL or detect missing EOL. */        \
+                        for(;;) {                                              \
+                                NeedBits8(8, noEOLFound);                      \
+                                if(GetBits(8))                                 \
+                                        break;                                 \
+                                ClrBits(8);                                    \
+                        }                                                      \
+                        while(GetBits(1) == 0)                                 \
+                                ClrBits(1);                                    \
+                        ClrBits(1); /* EOL bit */                              \
+                        EOLcnt = 0; /* reset EOL counter/flag */               \
+                        break;      /* existing EOL skipped, leave macro */    \
+                noEOLFound:                                                    \
+                        sp->mode |= CF_MODE_NOEOL;                             \
+                        tryG3WithoutEOL(a0);                                   \
+                        goto retrywithouteol;                                  \
+                }                                                              \
+        } while(0)
 
 /*
  * Cleanup the array of runs after decoding a row.
@@ -311,25 +311,25 @@ static const char *StateNames[] = {
  * overwritten and/or undecoded area is white filled.
  */
 #define CLEANUP_RUNS()                                                         \
-	do {                                                                   \
-		if(RunLength)                                                  \
-			SETVALUE(0);                                           \
-		if(a0 != lastx) {                                              \
-			badlength(a0, lastx);                                  \
-			while(a0 > lastx && pa > thisrun)                      \
-				a0 -= *--pa;                                   \
-			if(a0 < lastx) {                                       \
-				if(a0 < 0)                                     \
-					a0 = 0;                                \
-				if((pa - thisrun) & 1)                         \
-					SETVALUE(0);                           \
-				SETVALUE(lastx - a0);                          \
-			} else if(a0 > lastx) {                                \
-				SETVALUE(lastx);                               \
-				SETVALUE(0);                                   \
-			}                                                      \
-		}                                                              \
-	} while(0)
+        do {                                                                   \
+                if(RunLength)                                                  \
+                        SETVALUE(0);                                           \
+                if(a0 != lastx) {                                              \
+                        badlength(a0, lastx);                                  \
+                        while(a0 > lastx && pa > thisrun)                      \
+                                a0 -= *--pa;                                   \
+                        if(a0 < lastx) {                                       \
+                                if(a0 < 0)                                     \
+                                        a0 = 0;                                \
+                                if((pa - thisrun) & 1)                         \
+                                        SETVALUE(0);                           \
+                                SETVALUE(lastx - a0);                          \
+                        } else if(a0 > lastx) {                                \
+                                SETVALUE(lastx);                               \
+                                SETVALUE(0);                                   \
+                        }                                                      \
+                }                                                              \
+        } while(0)
 
 /*
  * Decode a line of 1D-encoded data.
@@ -344,270 +344,270 @@ static const char *StateNames[] = {
  * insure the decoder recognized an EOL before running out of data.
  */
 #define EXPAND1D(eoflab)                                                       \
-	do {                                                                   \
-		for(;;) {                                                      \
-			for(;;) {                                              \
-				LOOKUP16(12, TIFFFaxWhiteTable, eof1d);        \
-				switch(TabEnt->State) {                        \
-				case S_EOL:                                    \
-					EOLcnt = 1;                            \
-					goto done1d;                           \
-				case S_TermW:                                  \
-					SETVALUE(TabEnt->Param);               \
-					goto doneWhite1d;                      \
-				case S_MakeUpW:                                \
-				case S_MakeUp:                                 \
-					a0 += TabEnt->Param;                   \
-					RunLength += TabEnt->Param;            \
-					break;                                 \
-				default:                                       \
-					unexpected("WhiteTable", a0);          \
-					goto done1d;                           \
-				}                                              \
-			}                                                      \
-		doneWhite1d:                                                   \
-			if(a0 >= lastx)                                        \
-				goto done1d;                                   \
-			for(;;) {                                              \
-				LOOKUP16(13, TIFFFaxBlackTable, eof1d);        \
-				switch(TabEnt->State) {                        \
-				case S_EOL:                                    \
-					EOLcnt = 1;                            \
-					goto done1d;                           \
-				case S_TermB:                                  \
-					SETVALUE(TabEnt->Param);               \
-					goto doneBlack1d;                      \
-				case S_MakeUpB:                                \
-				case S_MakeUp:                                 \
-					a0 += TabEnt->Param;                   \
-					RunLength += TabEnt->Param;            \
-					break;                                 \
-				default:                                       \
-					unexpected("BlackTable", a0);          \
-					goto done1d;                           \
-				}                                              \
-			}                                                      \
-		doneBlack1d:                                                   \
-			if(a0 >= lastx)                                        \
-				goto done1d;                                   \
-			if(*(pa - 1) == 0 && *(pa - 2) == 0)                   \
-				pa -= 2;                                       \
-		}                                                              \
-	eof1d:                                                                 \
-		prematureEOF(a0);                                              \
-		CLEANUP_RUNS();                                                \
-		goto eoflab;                                                   \
-	done1d:                                                                \
-		CLEANUP_RUNS();                                                \
-	} while(0)
+        do {                                                                   \
+                for(;;) {                                                      \
+                        for(;;) {                                              \
+                                LOOKUP16(12, TIFFFaxWhiteTable, eof1d);        \
+                                switch(TabEnt->State) {                        \
+                                case S_EOL:                                    \
+                                        EOLcnt = 1;                            \
+                                        goto done1d;                           \
+                                case S_TermW:                                  \
+                                        SETVALUE(TabEnt->Param);               \
+                                        goto doneWhite1d;                      \
+                                case S_MakeUpW:                                \
+                                case S_MakeUp:                                 \
+                                        a0 += TabEnt->Param;                   \
+                                        RunLength += TabEnt->Param;            \
+                                        break;                                 \
+                                default:                                       \
+                                        unexpected("WhiteTable", a0);          \
+                                        goto done1d;                           \
+                                }                                              \
+                        }                                                      \
+                doneWhite1d:                                                   \
+                        if(a0 >= lastx)                                        \
+                                goto done1d;                                   \
+                        for(;;) {                                              \
+                                LOOKUP16(13, TIFFFaxBlackTable, eof1d);        \
+                                switch(TabEnt->State) {                        \
+                                case S_EOL:                                    \
+                                        EOLcnt = 1;                            \
+                                        goto done1d;                           \
+                                case S_TermB:                                  \
+                                        SETVALUE(TabEnt->Param);               \
+                                        goto doneBlack1d;                      \
+                                case S_MakeUpB:                                \
+                                case S_MakeUp:                                 \
+                                        a0 += TabEnt->Param;                   \
+                                        RunLength += TabEnt->Param;            \
+                                        break;                                 \
+                                default:                                       \
+                                        unexpected("BlackTable", a0);          \
+                                        goto done1d;                           \
+                                }                                              \
+                        }                                                      \
+                doneBlack1d:                                                   \
+                        if(a0 >= lastx)                                        \
+                                goto done1d;                                   \
+                        if(*(pa - 1) == 0 && *(pa - 2) == 0)                   \
+                                pa -= 2;                                       \
+                }                                                              \
+        eof1d:                                                                 \
+                prematureEOF(a0);                                              \
+                CLEANUP_RUNS();                                                \
+                goto eoflab;                                                   \
+        done1d:                                                                \
+                CLEANUP_RUNS();                                                \
+        } while(0)
 
 /*
  * Update the value of b1 using the array
  * of runs for the reference line.
  */
 #define CHECK_b1                                                               \
-	do {                                                                   \
-		if(pa != thisrun)                                              \
-			while(b1 <= a0 && b1 < lastx) {                        \
-				if(pb + 1 >= sp->refruns + sp->nruns) {        \
-					cf_log(                                \
-					    CF_LOG_ERROR, module,              \
-					    "Buffer overflow at row %u",       \
-					    (unsigned)sp->line);               \
-					return (-1);                           \
-				}                                              \
-				b1 += pb[0] + pb[1];                           \
-				pb += 2;                                       \
-			}                                                      \
-	} while(0)
+        do {                                                                   \
+                if(pa != thisrun)                                              \
+                        while(b1 <= a0 && b1 < lastx) {                        \
+                                if(pb + 1 >= sp->refruns + sp->nruns) {        \
+                                        cf_log(                                \
+                                            CF_LOG_ERROR, module,              \
+                                            "Buffer overflow at row %u",       \
+                                            (unsigned)sp->line);               \
+                                        return (-1);                           \
+                                }                                              \
+                                b1 += pb[0] + pb[1];                           \
+                                pb += 2;                                       \
+                        }                                                      \
+        } while(0)
 
 /*
  * Expand a row of 2D-encoded data.
  */
 #define EXPAND2D(eoflab)                                                       \
-	do {                                                                   \
-		while(a0 < lastx) {                                            \
-			if(pa >= thisrun + sp->nruns) {                        \
-				cf_log(                                        \
-				    CF_LOG_ERROR, module,                      \
-				    "Buffer overflow at row %u",               \
-				    (unsigned)sp->line);                       \
-				return (-1);                                   \
-			}                                                      \
-			LOOKUP8(7, TIFFFaxMainTable, eof2d);                   \
-			switch(TabEnt->State) {                                \
-			case S_Pass:                                           \
-				CHECK_b1;                                      \
-				if(pb + 1 >= sp->refruns + sp->nruns) {        \
-					cf_log(                                \
-					    CF_LOG_ERROR, module,              \
-					    "Buffer overflow at row %u",       \
-					    (unsigned)sp->line);               \
-					return (-1);                           \
-				}                                              \
-				b1 += *pb++;                                   \
-				RunLength += b1 - a0;                          \
-				a0 = b1;                                       \
-				b1 += *pb++;                                   \
-				break;                                         \
-			case S_Horiz:                                          \
-				if((pa - thisrun) & 1) {                       \
-					for(;;) { /* black first */            \
-						LOOKUP16(                      \
-						    13, TIFFFaxBlackTable,     \
-						    eof2d);                    \
-						switch(TabEnt->State) {        \
-						case S_TermB:                  \
-							SETVALUE(              \
-							    TabEnt->Param);    \
-							goto doneWhite2da;     \
-						case S_MakeUpB:                \
-						case S_MakeUp:                 \
-							a0 += TabEnt->Param;   \
-							RunLength +=           \
-							    TabEnt->Param;     \
-							break;                 \
-						default:                       \
-							goto badBlack2d;       \
-						}                              \
-					}                                      \
-				doneWhite2da:;                                 \
-					for(;;) { /* then white */             \
-						LOOKUP16(                      \
-						    12, TIFFFaxWhiteTable,     \
-						    eof2d);                    \
-						switch(TabEnt->State) {        \
-						case S_TermW:                  \
-							SETVALUE(              \
-							    TabEnt->Param);    \
-							goto doneBlack2da;     \
-						case S_MakeUpW:                \
-						case S_MakeUp:                 \
-							a0 += TabEnt->Param;   \
-							RunLength +=           \
-							    TabEnt->Param;     \
-							break;                 \
-						default:                       \
-							goto badWhite2d;       \
-						}                              \
-					}                                      \
-				doneBlack2da:;                                 \
-				} else {                                       \
-					for(;;) { /* white first */            \
-						LOOKUP16(                      \
-						    12, TIFFFaxWhiteTable,     \
-						    eof2d);                    \
-						switch(TabEnt->State) {        \
-						case S_TermW:                  \
-							SETVALUE(              \
-							    TabEnt->Param);    \
-							goto doneWhite2db;     \
-						case S_MakeUpW:                \
-						case S_MakeUp:                 \
-							a0 += TabEnt->Param;   \
-							RunLength +=           \
-							    TabEnt->Param;     \
-							break;                 \
-						default:                       \
-							goto badWhite2d;       \
-						}                              \
-					}                                      \
-				doneWhite2db:;                                 \
-					for(;;) { /* then black */             \
-						LOOKUP16(                      \
-						    13, TIFFFaxBlackTable,     \
-						    eof2d);                    \
-						switch(TabEnt->State) {        \
-						case S_TermB:                  \
-							SETVALUE(              \
-							    TabEnt->Param);    \
-							goto doneBlack2db;     \
-						case S_MakeUpB:                \
-						case S_MakeUp:                 \
-							a0 += TabEnt->Param;   \
-							RunLength +=           \
-							    TabEnt->Param;     \
-							break;                 \
-						default:                       \
-							goto badBlack2d;       \
-						}                              \
-					}                                      \
-				doneBlack2db:;                                 \
-				}                                              \
-				CHECK_b1;                                      \
-				break;                                         \
-			case S_V0:                                             \
-				CHECK_b1;                                      \
-				SETVALUE(b1 - a0);                             \
-				if(pb >= sp->refruns + sp->nruns) {            \
-					cf_log(                                \
-					    CF_LOG_ERROR, module,              \
-					    "Buffer overflow at row %u",       \
-					    (unsigned)sp->line);               \
-					return (-1);                           \
-				}                                              \
-				b1 += *pb++;                                   \
-				break;                                         \
-			case S_VR:                                             \
-				CHECK_b1;                                      \
-				SETVALUE(b1 - a0 + TabEnt->Param);             \
-				if(pb >= sp->refruns + sp->nruns) {            \
-					cf_log(                                \
-					    CF_LOG_ERROR, module,              \
-					    "Buffer overflow at row %u",       \
-					    (unsigned)sp->line);               \
-					return (-1);                           \
-				}                                              \
-				b1 += *pb++;                                   \
-				break;                                         \
-			case S_VL:                                             \
-				CHECK_b1;                                      \
-				if(b1 < (int)(a0 + TabEnt->Param)) {           \
-					unexpected("VL", a0);                  \
-					goto eol2d;                            \
-				}                                              \
-				SETVALUE(b1 - a0 - TabEnt->Param);             \
-				b1 -= *--pb;                                   \
-				break;                                         \
-			case S_Ext:                                            \
-				*pa++ = lastx - a0;                            \
-				extension(a0);                                 \
-				goto eol2d;                                    \
-			case S_EOL:                                            \
-				*pa++ = lastx - a0;                            \
-				NeedBits8(4, eof2d);                           \
-				if(GetBits(4))                                 \
-					unexpected("EOL", a0);                 \
-				ClrBits(4);                                    \
-				EOLcnt = 1;                                    \
-				goto eol2d;                                    \
-			default:                                               \
-			badMain2d:                                             \
-				unexpected("MainTable", a0);                   \
-				goto eol2d;                                    \
-			badBlack2d:                                            \
-				unexpected("BlackTable", a0);                  \
-				goto eol2d;                                    \
-			badWhite2d:                                            \
-				unexpected("WhiteTable", a0);                  \
-				goto eol2d;                                    \
-			eof2d:                                                 \
-				prematureEOF(a0);                              \
-				CLEANUP_RUNS();                                \
-				goto eoflab;                                   \
-			}                                                      \
-		}                                                              \
-		if(RunLength) {                                                \
-			if(RunLength + a0 < lastx) {                           \
-				/* expect a final V0 */                        \
-				NeedBits8(1, eof2d);                           \
-				if(!GetBits(1))                                \
-					goto badMain2d;                        \
-				ClrBits(1);                                    \
-			}                                                      \
-			SETVALUE(0);                                           \
-		}                                                              \
-	eol2d:                                                                 \
-		CLEANUP_RUNS();                                                \
-	} while(0)
+        do {                                                                   \
+                while(a0 < lastx) {                                            \
+                        if(pa >= thisrun + sp->nruns) {                        \
+                                cf_log(                                        \
+                                    CF_LOG_ERROR, module,                      \
+                                    "Buffer overflow at row %u",               \
+                                    (unsigned)sp->line);                       \
+                                return (-1);                                   \
+                        }                                                      \
+                        LOOKUP8(7, TIFFFaxMainTable, eof2d);                   \
+                        switch(TabEnt->State) {                                \
+                        case S_Pass:                                           \
+                                CHECK_b1;                                      \
+                                if(pb + 1 >= sp->refruns + sp->nruns) {        \
+                                        cf_log(                                \
+                                            CF_LOG_ERROR, module,              \
+                                            "Buffer overflow at row %u",       \
+                                            (unsigned)sp->line);               \
+                                        return (-1);                           \
+                                }                                              \
+                                b1 += *pb++;                                   \
+                                RunLength += b1 - a0;                          \
+                                a0 = b1;                                       \
+                                b1 += *pb++;                                   \
+                                break;                                         \
+                        case S_Horiz:                                          \
+                                if((pa - thisrun) & 1) {                       \
+                                        for(;;) { /* black first */            \
+                                                LOOKUP16(                      \
+                                                    13, TIFFFaxBlackTable,     \
+                                                    eof2d);                    \
+                                                switch(TabEnt->State) {        \
+                                                case S_TermB:                  \
+                                                        SETVALUE(              \
+                                                            TabEnt->Param);    \
+                                                        goto doneWhite2da;     \
+                                                case S_MakeUpB:                \
+                                                case S_MakeUp:                 \
+                                                        a0 += TabEnt->Param;   \
+                                                        RunLength +=           \
+                                                            TabEnt->Param;     \
+                                                        break;                 \
+                                                default:                       \
+                                                        goto badBlack2d;       \
+                                                }                              \
+                                        }                                      \
+                                doneWhite2da:;                                 \
+                                        for(;;) { /* then white */             \
+                                                LOOKUP16(                      \
+                                                    12, TIFFFaxWhiteTable,     \
+                                                    eof2d);                    \
+                                                switch(TabEnt->State) {        \
+                                                case S_TermW:                  \
+                                                        SETVALUE(              \
+                                                            TabEnt->Param);    \
+                                                        goto doneBlack2da;     \
+                                                case S_MakeUpW:                \
+                                                case S_MakeUp:                 \
+                                                        a0 += TabEnt->Param;   \
+                                                        RunLength +=           \
+                                                            TabEnt->Param;     \
+                                                        break;                 \
+                                                default:                       \
+                                                        goto badWhite2d;       \
+                                                }                              \
+                                        }                                      \
+                                doneBlack2da:;                                 \
+                                } else {                                       \
+                                        for(;;) { /* white first */            \
+                                                LOOKUP16(                      \
+                                                    12, TIFFFaxWhiteTable,     \
+                                                    eof2d);                    \
+                                                switch(TabEnt->State) {        \
+                                                case S_TermW:                  \
+                                                        SETVALUE(              \
+                                                            TabEnt->Param);    \
+                                                        goto doneWhite2db;     \
+                                                case S_MakeUpW:                \
+                                                case S_MakeUp:                 \
+                                                        a0 += TabEnt->Param;   \
+                                                        RunLength +=           \
+                                                            TabEnt->Param;     \
+                                                        break;                 \
+                                                default:                       \
+                                                        goto badWhite2d;       \
+                                                }                              \
+                                        }                                      \
+                                doneWhite2db:;                                 \
+                                        for(;;) { /* then black */             \
+                                                LOOKUP16(                      \
+                                                    13, TIFFFaxBlackTable,     \
+                                                    eof2d);                    \
+                                                switch(TabEnt->State) {        \
+                                                case S_TermB:                  \
+                                                        SETVALUE(              \
+                                                            TabEnt->Param);    \
+                                                        goto doneBlack2db;     \
+                                                case S_MakeUpB:                \
+                                                case S_MakeUp:                 \
+                                                        a0 += TabEnt->Param;   \
+                                                        RunLength +=           \
+                                                            TabEnt->Param;     \
+                                                        break;                 \
+                                                default:                       \
+                                                        goto badBlack2d;       \
+                                                }                              \
+                                        }                                      \
+                                doneBlack2db:;                                 \
+                                }                                              \
+                                CHECK_b1;                                      \
+                                break;                                         \
+                        case S_V0:                                             \
+                                CHECK_b1;                                      \
+                                SETVALUE(b1 - a0);                             \
+                                if(pb >= sp->refruns + sp->nruns) {            \
+                                        cf_log(                                \
+                                            CF_LOG_ERROR, module,              \
+                                            "Buffer overflow at row %u",       \
+                                            (unsigned)sp->line);               \
+                                        return (-1);                           \
+                                }                                              \
+                                b1 += *pb++;                                   \
+                                break;                                         \
+                        case S_VR:                                             \
+                                CHECK_b1;                                      \
+                                SETVALUE(b1 - a0 + TabEnt->Param);             \
+                                if(pb >= sp->refruns + sp->nruns) {            \
+                                        cf_log(                                \
+                                            CF_LOG_ERROR, module,              \
+                                            "Buffer overflow at row %u",       \
+                                            (unsigned)sp->line);               \
+                                        return (-1);                           \
+                                }                                              \
+                                b1 += *pb++;                                   \
+                                break;                                         \
+                        case S_VL:                                             \
+                                CHECK_b1;                                      \
+                                if(b1 < (int)(a0 + TabEnt->Param)) {           \
+                                        unexpected("VL", a0);                  \
+                                        goto eol2d;                            \
+                                }                                              \
+                                SETVALUE(b1 - a0 - TabEnt->Param);             \
+                                b1 -= *--pb;                                   \
+                                break;                                         \
+                        case S_Ext:                                            \
+                                *pa++ = lastx - a0;                            \
+                                extension(a0);                                 \
+                                goto eol2d;                                    \
+                        case S_EOL:                                            \
+                                *pa++ = lastx - a0;                            \
+                                NeedBits8(4, eof2d);                           \
+                                if(GetBits(4))                                 \
+                                        unexpected("EOL", a0);                 \
+                                ClrBits(4);                                    \
+                                EOLcnt = 1;                                    \
+                                goto eol2d;                                    \
+                        default:                                               \
+                        badMain2d:                                             \
+                                unexpected("MainTable", a0);                   \
+                                goto eol2d;                                    \
+                        badBlack2d:                                            \
+                                unexpected("BlackTable", a0);                  \
+                                goto eol2d;                                    \
+                        badWhite2d:                                            \
+                                unexpected("WhiteTable", a0);                  \
+                                goto eol2d;                                    \
+                        eof2d:                                                 \
+                                prematureEOF(a0);                              \
+                                CLEANUP_RUNS();                                \
+                                goto eoflab;                                   \
+                        }                                                      \
+                }                                                              \
+                if(RunLength) {                                                \
+                        if(RunLength + a0 < lastx) {                           \
+                                /* expect a final V0 */                        \
+                                NeedBits8(1, eof2d);                           \
+                                if(!GetBits(1))                                \
+                                        goto badMain2d;                        \
+                                ClrBits(1);                                    \
+                        }                                                      \
+                        SETVALUE(0);                                           \
+                }                                                              \
+        eol2d:                                                                 \
+                CLEANUP_RUNS();                                                \
+        } while(0)
 #endif /* _FAX3_ */

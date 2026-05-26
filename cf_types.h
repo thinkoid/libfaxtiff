@@ -30,12 +30,12 @@ typedef ssize_t tmsize_t;
  * allocation.  Reproduced verbatim from tiffiop.h.
  */
 #define TIFFhowmany_32(x, y)                                                   \
-	(((uint32_t)(x) + (uint32_t)(y) - 1U) / (uint32_t)(y))
+        (((uint32_t)(x) + (uint32_t)(y) - 1U) / (uint32_t)(y))
 #define TIFFroundup_32(x, y) (TIFFhowmany_32(x, y) * (y))
 
 #define TIFFSafeMultiply(t, v, m)                                              \
-	((((t)(m) != (t)0) && (((t)(((v) * (m)) / (m))) == (t)(v)))            \
-	     ? (t)((v) * (m))                                                  \
-	     : (t)0)
+        ((((t)(m) != (t)0) && (((t)(((v) * (m)) / (m))) == (t)(v)))            \
+             ? (t)((v) * (m))                                                  \
+             : (t)0)
 
 #endif /* CF_TYPES_H */
