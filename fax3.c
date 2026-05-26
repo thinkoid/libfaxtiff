@@ -1170,6 +1170,8 @@ int Fax4Encode(cf_ctx_t *sp, uint8_t *bp, tmsize_t cc, uint16_t s)
 
 int Fax4PostEncode(cf_ctx_t *sp)
 {
+	if(sp->mode & CF_MODE_NOEOFB)
+		return 1;
 	/* terminate strip with EOFB (two EOL codes) */
 	Fax3PutBits(sp, EOL, 12);
 	Fax3PutBits(sp, EOL, 12);
