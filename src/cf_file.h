@@ -45,3 +45,8 @@ typedef struct {
 #pragma pack(pop)
 
 #endif /* CF_FILE_H */
+
+/* Mode flag bits stored in cf_file_hdr_t.mode_flags */
+#define CF_FILE_MODE_NORTC     0x01 /* G3: no RTC at end of data */
+#define CF_FILE_MODE_NOEOL     0x02 /* G3: no EOL code per row */
+#define CF_FILE_MODE_NOEOFB    0x10 /* G4: no EOFB at end of data */

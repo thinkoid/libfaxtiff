@@ -1,2 +1,10 @@
-# Tests are being reworked; this file is a placeholder.
-# Round-trip tests will be added here once the test strategy is settled.
+# -*- mode: meson; -*-
+
+test_args = ['-Wno-format-zero-length']
+
+exe = executable('test_roundtrip',
+  files('test_roundtrip.c'),
+  dependencies : ccittfax_dep,
+  c_args : test_args,
+)
+test('test_roundtrip', exe)

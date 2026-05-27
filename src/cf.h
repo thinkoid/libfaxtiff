@@ -1,3 +1,5 @@
+/* -*- mode: c; -*- */
+
 #ifndef CF_H
 #define CF_H
 
@@ -5,39 +7,34 @@
 #include <stdint.h>
 
 /*
- * Standalone CCITT T.4 / T.6 (Group 3 / Group 4) encoder and decoder.
- * Extracted from libtiff; TIFF dependencies removed.
+ * Internal header for the standalone CCITT codec.
  *
- * Supports:
- *   CF_G3_1D  - T.4 1-dimensional (Group 3, 1D)
- *   CF_G3_2D  - T.4 2-dimensional (Group 3, 2D, K factor)
- *   CF_G4     - T.6 (Group 4, no EOL)
- *   CF_RLE    - Modified Huffman RLE (byte-aligned rows)
- *   CF_RLEW   - Modified Huffman RLE (word-aligned rows)
+ * cf_variant_t and fill-order values are defined in the public header
+ * <ccittfax/ccittfax.h>.  Legacy short names are aliased here so that
+ * the internal codec sources (cf.c, fax3.c) need no changes.
  */
 
+#include <ccittfax/ccittfax.h>
+
 /* ------------------------------------------------------------------ */
-/* Variant and options                                                  */
+/* Legacy internal aliases for cf_variant_t enumerators               */
 /* ------------------------------------------------------------------ */
 
-typedef enum {
-        CF_G3_1D = 0,
-        CF_G3_2D,
-        CF_G4,
-        CF_RLE,
-        CF_RLEW,
-} cf_variant_t;
+#define CF_G3_1D  CF_VARIANT_G3_1D
+#define CF_G3_2D  CF_VARIANT_G3_2D
+#define CF_G4     CF_VARIANT_G4
+#define CF_RLE    CF_VARIANT_RLE
+#define CF_RLEW   CF_VARIANT_RLEW
 
-/* Mode flags (bitfield).  Defaults are 0 for each. */
-#define CF_MODE_NORTC 0x0001     /* G3: omit RTC at end of data */
-#define CF_MODE_NOEOL 0x0002     /* G3: no EOL code at end of row */
+/* ------------------------------------------------------------------ */
+/* Mode flags (bitfield) — internal use only                           */
+/* ------------------------------------------------------------------ */
+
+#define CF_MODE_NORTC     0x0001 /* G3: omit RTC at end of data */
+#define CF_MODE_NOEOL     0x0002 /* G3: no EOL code at end of row */
 #define CF_MODE_BYTEALIGN 0x0004 /* G3: byte-align each row */
 #define CF_MODE_WORDALIGN 0x0008 /* G3: word-align each row */
-#define CF_MODE_NOEOFB 0x0010    /* G4: omit EOFB at end of data */
-
-/* Fill order of the input/output byte stream. */
-#define CF_FILL_MSB2LSB 1 /* most significant bit first (default) */
-#define CF_FILL_LSB2MSB 2 /* least significant bit first */
+#define CF_MODE_NOEOFB    0x0010 /* G4: omit EOFB at end of data */
 
 /* ------------------------------------------------------------------ */
 /* Error / warning callback                                             */
