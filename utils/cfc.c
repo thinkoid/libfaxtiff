@@ -34,7 +34,7 @@
 #include "stb_image.h"
 #pragma GCC diagnostic pop
 
-#include <ccittfax/ccittfax.h>
+#include <faxtiff/faxtiff.h>
 #include "cf_file.h"
 
 /* ------------------------------------------------------------------ */
@@ -77,7 +77,7 @@ static void usage(void)
 /* ------------------------------------------------------------------ */
 
 typedef struct {
-        struct cf_params_t p;
+        struct faxtiff_params_t p;
         const char        *input;
 } args_t;
 
@@ -85,8 +85,8 @@ static args_t parse_args(int argc, char **argv)
 {
         args_t a = {
             .p = {
-                .variant      = CF_VARIANT_G4,
-                .fill         = CF_FILL_MSB2LSB,
+                .variant      = FAXTIFF_VARIANT_G4,
+                .fill         = FAXTIFF_FILL_MSB2LSB,
                 .maxk         = 2,
                 .end_of_line  = 0,
                 .end_of_block = 0,
@@ -98,19 +98,19 @@ static args_t parse_args(int argc, char **argv)
         while ((opt = getopt(argc, argv, "v:f:k:e")) != -1) {
                 switch (opt) {
                 case 'v':
-                        if      (0 == strcmp(optarg, "g3_1d")) a.p.variant = CF_VARIANT_G3_1D;
-                        else if (0 == strcmp(optarg, "g3_2d")) a.p.variant = CF_VARIANT_G3_2D;
-                        else if (0 == strcmp(optarg, "g4"))    a.p.variant = CF_VARIANT_G4;
-                        else if (0 == strcmp(optarg, "rle"))   a.p.variant = CF_VARIANT_RLE;
-                        else if (0 == strcmp(optarg, "rlew"))  a.p.variant = CF_VARIANT_RLEW;
+                        if      (0 == strcmp(optarg, "g3_1d")) a.p.variant = FAXTIFF_VARIANT_G3_1D;
+                        else if (0 == strcmp(optarg, "g3_2d")) a.p.variant = FAXTIFF_VARIANT_G3_2D;
+                        else if (0 == strcmp(optarg, "g4"))    a.p.variant = FAXTIFF_VARIANT_G4;
+                        else if (0 == strcmp(optarg, "rle"))   a.p.variant = FAXTIFF_VARIANT_RLE;
+                        else if (0 == strcmp(optarg, "rlew"))  a.p.variant = FAXTIFF_VARIANT_RLEW;
                         else {
                                 fprintf(stderr, "cfc: unknown variant '%s'\n", optarg);
                                 usage();
                         }
                         break;
                 case 'f':
-                        if      (0 == strcmp(optarg, "msb")) a.p.fill = CF_FILL_MSB2LSB;
-                        else if (0 == strcmp(optarg, "lsb")) a.p.fill = CF_FILL_LSB2MSB;
+                        if      (0 == strcmp(optarg, "msb")) a.p.fill = FAXTIFF_FILL_MSB2LSB;
+                        else if (0 == strcmp(optarg, "lsb")) a.p.fill = FAXTIFF_FILL_LSB2MSB;
                         else {
                                 fprintf(stderr, "cfc: unknown fill order '%s'\n", optarg);
                                 usage();
@@ -218,7 +218,7 @@ static void write_le32(unsigned char *dst, unsigned int v)
         dst[3] = (unsigned char)(v >> 24);
 }
 
-static void write_header(const struct cf_params_t *p, size_t encoded)
+static void write_header(const struct faxtiff_params_t *p, size_t encoded)
 {
         cf_file_hdr_t hdr = {0};
         write_le32((unsigned char *)&hdr.magic, CF_FILE_MAGIC);
@@ -256,7 +256,7 @@ int main(int argc, char **argv)
         a.p.columns = width;
         a.p.rows    = height;
 
-        struct cf_buffer_t *out = cfc((const char *)img, &a.p);
+        struct faxtiff_buffer_t *out = faxtiff_encode((const char *)img, &a.p);
         free(img);
 
         if (0 == out)

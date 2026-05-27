@@ -14,17 +14,24 @@
  * the internal codec sources (cf.c, fax3.c) need no changes.
  */
 
-#include <ccittfax/ccittfax.h>
+#include <faxtiff/faxtiff.h>
 
 /* ------------------------------------------------------------------ */
-/* Legacy internal aliases for cf_variant_t enumerators               */
+/* Internal aliases for faxtiff_variant_t enumerators                 */
 /* ------------------------------------------------------------------ */
 
-#define CF_G3_1D  CF_VARIANT_G3_1D
-#define CF_G3_2D  CF_VARIANT_G3_2D
-#define CF_G4     CF_VARIANT_G4
-#define CF_RLE    CF_VARIANT_RLE
-#define CF_RLEW   CF_VARIANT_RLEW
+#define CF_G3_1D  FAXTIFF_VARIANT_G3_1D
+#define CF_G3_2D  FAXTIFF_VARIANT_G3_2D
+#define CF_G4     FAXTIFF_VARIANT_G4
+#define CF_RLE    FAXTIFF_VARIANT_RLE
+#define CF_RLEW   FAXTIFF_VARIANT_RLEW
+
+/* Internal aliases so src/ code can keep using cf_variant_t / cf_fill_t */
+typedef faxtiff_variant_t  cf_variant_t;
+typedef faxtiff_fill_t     cf_fill_t;
+
+#define CF_FILL_MSB2LSB  FAXTIFF_FILL_MSB2LSB
+#define CF_FILL_LSB2MSB  FAXTIFF_FILL_LSB2MSB
 
 /* ------------------------------------------------------------------ */
 /* Mode flags (bitfield) — internal use only                           */

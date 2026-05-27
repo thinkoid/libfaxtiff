@@ -22,7 +22,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include <ccittfax/ccittfax.h>
+#include <faxtiff/faxtiff.h>
 
 #include "cf.h"
 #include "cf_ctx.h"
@@ -296,7 +296,7 @@ size_t cfc_bytes_written(const cf_ctx_t *sp)
 #define STR(x)  STR_(x)
 
 const char *
-cf_version(void)
+faxtiff_version(void)
 {
 #ifdef VERSION
         return STR(VERSION);
@@ -310,8 +310,8 @@ cf_version(void)
 /* ------------------------------------------------------------------ */
 
 /*
- * Validate cf_params_t.  Returns 0 and emits a diagnostic on any invalid
- * combination, 1 if the parameters are acceptable.
+ * Validate faxtiff_params_t.  Returns 0 and emits a diagnostic on any
+ * invalid combination, 1 if the parameters are acceptable.
  *
  * G4 (T.6 MMR) requires end_of_block=1.  The decoder's EXPAND2D macro
  * consumes bits speculatively and relies on the EOFB (two trailing EOL
@@ -321,19 +321,19 @@ cf_version(void)
  * end_of_block=0 is therefore unsupported for G4.
  */
 static int
-validate_params(const struct cf_params_t *p)
+validate_params(const struct faxtiff_params_t *p)
 {
         if(0 == p) {
-                fprintf(stderr, "ccittfax: null params\n");
+                fprintf(stderr, "faxtiff: null params\n");
                 return 0;
         }
         if(p->columns <= 0 || p->rows <= 0) {
-                fprintf(stderr, "ccittfax: columns and rows must be > 0\n");
+                fprintf(stderr, "faxtiff: columns and rows must be > 0\n");
                 return 0;
         }
-        if(p->variant == CF_VARIANT_G4 && !p->end_of_block) {
+        if(p->variant == FAXTIFF_VARIANT_G4 && !p->end_of_block) {
                 fprintf(stderr,
-                    "ccittfax: end_of_block=0 is not supported for G4 "
+                    "faxtiff: end_of_block=0 is not supported for G4 "
                     "(the decoder requires EOFB to terminate cleanly)\n");
                 return 0;
         }
@@ -345,12 +345,12 @@ validate_params(const struct cf_params_t *p)
 /* ------------------------------------------------------------------ */
 
 /*
- * Translate public cf_params_t into the CF_MODE_* bitfield expected by
- * cf_init().  The public API expresses intent (end_of_line, end_of_block);
+ * Translate public faxtiff_params_t into the CF_MODE_* bitfield expected
+ * by cf_init().  The public API expresses intent (end_of_line, end_of_block);
  * the internal API expresses negations (NOEOL, NORTC, NOEOFB).
  */
 static int
-params_to_mode(const struct cf_params_t *p)
+params_to_mode(const struct faxtiff_params_t *p)
 {
         int mode = 0;
 
@@ -362,10 +362,10 @@ params_to_mode(const struct cf_params_t *p)
                 mode |= CF_MODE_NOEOFB;
 
         switch(p->variant) {
-        case CF_VARIANT_RLE:
+        case FAXTIFF_VARIANT_RLE:
                 mode |= CF_MODE_BYTEALIGN;
                 break;
-        case CF_VARIANT_RLEW:
+        case FAXTIFF_VARIANT_RLEW:
                 mode |= CF_MODE_WORDALIGN;
                 break;
         default:
@@ -375,10 +375,10 @@ params_to_mode(const struct cf_params_t *p)
         return mode;
 }
 
-static struct cf_buffer_t *
+static struct faxtiff_buffer_t *
 make_buffer(size_t cap)
 {
-        struct cf_buffer_t *b = calloc(1, sizeof *b);
+        struct faxtiff_buffer_t *b = calloc(1, sizeof *b);
         if(0 == b)
                 return 0;
         b->buf = calloc(1, cap);
@@ -392,16 +392,16 @@ make_buffer(size_t cap)
 }
 
 /* ------------------------------------------------------------------ */
-/* cfc — encode                                                         */
+/* faxtiff_encode                                                       */
 /* ------------------------------------------------------------------ */
 
-struct cf_buffer_t *
-cfc(const char *src, const struct cf_params_t *params)
+struct faxtiff_buffer_t *
+faxtiff_encode(const char *src, const struct faxtiff_params_t *params)
 {
-        cf_ctx_t          *ctx = 0;
-        struct cf_buffer_t *out = 0;
-        size_t              rb, bufsz;
-        int                 r;
+        cf_ctx_t               *ctx = 0;
+        struct faxtiff_buffer_t *out = 0;
+        size_t                   rb, bufsz;
+        int                      r;
 
         if(0 == src || 0 == validate_params(params))
                 return 0;
@@ -416,32 +416,33 @@ cfc(const char *src, const struct cf_params_t *params)
             (int)params->fill,
             params->maxk > 0 ? params->maxk : 2);
         if(0 == ctx) {
-                fprintf(stderr, "cfc: cf_init failed\n");
+                fprintf(stderr, "faxtiff_encode: cf_init failed\n");
                 return 0;
         }
 
         out = make_buffer(bufsz);
         if(0 == out) {
-                fprintf(stderr, "cfc: malloc: %s\n", strerror(errno));
+                fprintf(stderr, "faxtiff_encode: malloc: %s\n", strerror(errno));
                 cf_free(ctx);
                 return 0;
         }
 
         if(0 == cfc_begin(ctx, (uint8_t *)out->buf, bufsz)) {
-                fprintf(stderr, "cfc: cfc_begin failed\n");
+                fprintf(stderr, "faxtiff_encode: cfc_begin failed\n");
                 goto err;
         }
 
         for(r = 0; r < params->rows; r++) {
                 const uint8_t *row = (const uint8_t *)src + (size_t)r * rb;
                 if(cfc_row(ctx, row, rb) != 1) {
-                        fprintf(stderr, "cfc: cfc_row failed at row %d\n", r);
+                        fprintf(stderr,
+                            "faxtiff_encode: cfc_row failed at row %d\n", r);
                         goto err;
                 }
         }
 
         if(0 == cfc_end(ctx)) {
-                fprintf(stderr, "cfc: cfc_end failed\n");
+                fprintf(stderr, "faxtiff_encode: cfc_end failed\n");
                 goto err;
         }
 
@@ -457,16 +458,17 @@ err:
 }
 
 /* ------------------------------------------------------------------ */
-/* cfd — decode                                                         */
+/* faxtiff_decode                                                       */
 /* ------------------------------------------------------------------ */
 
-struct cf_buffer_t *
-cfd(const char *src, size_t srclen, const struct cf_params_t *params)
+struct faxtiff_buffer_t *
+faxtiff_decode(const char *src, size_t srclen,
+               const struct faxtiff_params_t *params)
 {
-        cf_ctx_t          *ctx = 0;
-        struct cf_buffer_t *out = 0;
-        size_t              rb, outbytes;
-        int                 r;
+        cf_ctx_t               *ctx = 0;
+        struct faxtiff_buffer_t *out = 0;
+        size_t                   rb, outbytes;
+        int                      r;
 
         if(0 == src || 0 == validate_params(params))
                 return 0;
@@ -481,19 +483,19 @@ cfd(const char *src, size_t srclen, const struct cf_params_t *params)
             (int)params->fill,
             params->maxk > 0 ? params->maxk : 2);
         if(0 == ctx) {
-                fprintf(stderr, "cfd: cf_init failed\n");
+                fprintf(stderr, "faxtiff_decode: cf_init failed\n");
                 return 0;
         }
 
         out = make_buffer(outbytes);
         if(0 == out) {
-                fprintf(stderr, "cfd: malloc: %s\n", strerror(errno));
+                fprintf(stderr, "faxtiff_decode: malloc: %s\n", strerror(errno));
                 cf_free(ctx);
                 return 0;
         }
 
         if(0 == cfd_begin(ctx, (const uint8_t *)src, srclen)) {
-                fprintf(stderr, "cfd: cfd_begin failed\n");
+                fprintf(stderr, "faxtiff_decode: cfd_begin failed\n");
                 goto err;
         }
 
@@ -501,7 +503,8 @@ cfd(const char *src, size_t srclen, const struct cf_params_t *params)
                 uint8_t *row = (uint8_t *)out->buf + (size_t)r * rb;
                 int rc = cfd_row(ctx, row, rb);
                 if(rc < 0) {
-                        fprintf(stderr, "cfd: decode error at row %d\n", r);
+                        fprintf(stderr,
+                            "faxtiff_decode: decode error at row %d\n", r);
                         goto err;
                 }
                 if(rc == 0)
