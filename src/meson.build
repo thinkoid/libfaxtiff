@@ -1,0 +1,16 @@
+src_inc = include_directories('.')
+
+ccittfax_lib = static_library('ccittfax',
+  sources : [
+    'cf.c',
+    'fax3.c',
+    'fax3sm.c',
+  ],
+  include_directories : src_inc,
+  pic : false,
+)
+
+ccittfax_dep = declare_dependency(
+  link_with : ccittfax_lib,
+  include_directories : src_inc,
+)
