@@ -22,28 +22,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include <ccittfax/ccittfax.h>
-
 #include "cf.h"
-#include "cf_ctx.h"
-#include "cf_types.h"
-#include "fax3.h"
-
-/* ------------------------------------------------------------------ */
-/* Forward declarations for internal functions in fax3.c               */
-/* ------------------------------------------------------------------ */
-
-int Fax3SetupState(cf_ctx_t *sp);
-int Fax3PreDecode(cf_ctx_t *sp, uint16_t s);
-int Fax3Decode1D(cf_ctx_t *sp, uint8_t *buf, tmsize_t occ, uint16_t s);
-int Fax3Decode2D(cf_ctx_t *sp, uint8_t *buf, tmsize_t occ, uint16_t s);
-int Fax4Decode(cf_ctx_t *sp, uint8_t *buf, tmsize_t occ, uint16_t s);
-
-int Fax3PreEncode(cf_ctx_t *sp, uint16_t s);
-int Fax3Encode(cf_ctx_t *sp, uint8_t *bp, tmsize_t cc, uint16_t s);
-int Fax3PostEncode(cf_ctx_t *sp);
-int Fax4Encode(cf_ctx_t *sp, uint8_t *bp, tmsize_t cc, uint16_t s);
-int Fax4PostEncode(cf_ctx_t *sp);
 
 /* ------------------------------------------------------------------ */
 /* Bit-reversal tables (from libtiff/tif_swab.c)                       */
