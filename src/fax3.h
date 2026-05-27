@@ -36,8 +36,6 @@
 /* legacy codec core compiles without a libtiff installation.          */
 /* ------------------------------------------------------------------ */
 
-/* tmsize_t: signed size type used throughout the original codec */
-typedef ssize_t tmsize_t;
 
 /* Group 3 option bits (GROUP3OPT_* in tiff.h) */
 #define GROUP3OPT_2DENCODING   0x1

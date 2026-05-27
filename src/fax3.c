@@ -101,7 +101,7 @@
                 sp->bit = BitsAvail;                                           \
                 sp->data = BitAcc;                                             \
                 sp->EOLcnt = EOLcnt;                                           \
-                sp->rawcc -= (tmsize_t)((uint8_t *)cp - sp->rawcp);            \
+                sp->rawcc -= (ssize_t)((uint8_t *)cp - sp->rawcp);            \
                 sp->rawcp = (uint8_t *)cp;                                     \
         } while(0)
 
@@ -239,7 +239,7 @@ static int CheckReachedCounters(cf_ctx_t *sp, const char *module)
  * @param s number of planes (ignored)
  * @returns 1 for success, -1 in case of error
  */
-int Fax3Decode1D(cf_ctx_t *sp, uint8_t *buf, tmsize_t occ, uint16_t s)
+int Fax3Decode1D(cf_ctx_t *sp, uint8_t *buf, ssize_t occ, uint16_t s)
 {
         DECLARE_STATE("Fax3Decode1D");
         (void)s;
@@ -293,7 +293,7 @@ RETRY_WITHOUT_EOL_1D:
 /*
  * Decode the requested amount of G3 2D-encoded data.
  */
-int Fax3Decode2D(cf_ctx_t *sp, uint8_t *buf, tmsize_t occ, uint16_t s)
+int Fax3Decode2D(cf_ctx_t *sp, uint8_t *buf, ssize_t occ, uint16_t s)
 {
         DECLARE_STATE_2D("Fax3Decode2D");
         int is1D; /* current line is 1d/2d-encoded */
@@ -486,7 +486,7 @@ int Fax3SetupState(cf_ctx_t *sp)
 {
         static const char module[] = "Fax3SetupState";
         int needsRefLine;
-        tmsize_t rowbytes = sp->rowbytes;
+        ssize_t rowbytes = sp->rowbytes;
         uint32_t rowpixels = sp->rowpixels;
 
         needsRefLine =
@@ -1006,7 +1006,7 @@ static int Fax3Encode2DRow(
 /*
  * Encode a buffer of pixels.
  */
-int Fax3Encode(cf_ctx_t *sp, uint8_t *bp, tmsize_t cc, uint16_t s)
+int Fax3Encode(cf_ctx_t *sp, uint8_t *bp, ssize_t cc, uint16_t s)
 {
         static const char module[] = "Fax3Encode";
         (void)s;
@@ -1092,7 +1092,7 @@ static void Fax3Cleanup(cf_ctx_t *sp)
 /* Group 4 (T.6) decoder                                               */
 /* ------------------------------------------------------------------ */
 
-int Fax4Decode(cf_ctx_t *sp, uint8_t *buf, tmsize_t occ, uint16_t s)
+int Fax4Decode(cf_ctx_t *sp, uint8_t *buf, ssize_t occ, uint16_t s)
 {
         DECLARE_STATE_2D("Fax4Decode");
         (void)s;
@@ -1139,7 +1139,7 @@ int Fax4Decode(cf_ctx_t *sp, uint8_t *buf, tmsize_t occ, uint16_t s)
 /* Group 4 (T.6) encoder                                               */
 /* ------------------------------------------------------------------ */
 
-int Fax4Encode(cf_ctx_t *sp, uint8_t *bp, tmsize_t cc, uint16_t s)
+int Fax4Encode(cf_ctx_t *sp, uint8_t *bp, ssize_t cc, uint16_t s)
 {
         static const char module[] = "Fax4Encode";
         (void)s;

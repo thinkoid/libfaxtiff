@@ -21,7 +21,7 @@
 
 #include <ccittfax/ccittfax.h>
 
-#include "fax3.h" /* tmsize_t, TIFFFaxFillFunc, TIFFFaxTabEnt */
+#include "fax3.h" /* ssize_t, TIFFFaxFillFunc, TIFFFaxTabEnt */
 
 /* ------------------------------------------------------------------ */
 /* Public-API aliases                                                  */
@@ -77,7 +77,7 @@ typedef enum { G3_1D, G3_2D } Ttag;
 typedef struct cf_ctx_s {
         /* --- geometry (set at init, immutable during encode/decode) --- */
         uint32_t rowpixels; /* pixels per row                            */
-        tmsize_t rowbytes;  /* bytes per row = ceil(rowpixels/8)         */
+        ssize_t rowbytes;  /* bytes per row = ceil(rowpixels/8)         */
 
         /* --- mode (set at init) --- */
         int rw_mode;           /* 0 = decode, 1 = encode                */
@@ -109,7 +109,7 @@ typedef struct cf_ctx_s {
 
         /* --- shared per-call I/O cursor (decode and encode) --- */
         uint8_t *rawcp; /* current position in raw buffer                */
-        tmsize_t rawcc; /* bytes remaining in raw buffer                 */
+        ssize_t rawcc; /* bytes remaining in raw buffer                 */
 
         /* --- encode-side output tracking --- */
         uint8_t *enc_buf_start; /* base of encode output buffer          */
@@ -211,13 +211,13 @@ size_t cfc_bytes_written(const cf_ctx_t *ctx);
 
 int Fax3SetupState(cf_ctx_t *sp);
 int Fax3PreDecode(cf_ctx_t *sp, uint16_t s);
-int Fax3Decode1D(cf_ctx_t *sp, uint8_t *buf, tmsize_t occ, uint16_t s);
-int Fax3Decode2D(cf_ctx_t *sp, uint8_t *buf, tmsize_t occ, uint16_t s);
-int Fax4Decode(cf_ctx_t *sp, uint8_t *buf, tmsize_t occ, uint16_t s);
+int Fax3Decode1D(cf_ctx_t *sp, uint8_t *buf, ssize_t occ, uint16_t s);
+int Fax3Decode2D(cf_ctx_t *sp, uint8_t *buf, ssize_t occ, uint16_t s);
+int Fax4Decode(cf_ctx_t *sp, uint8_t *buf, ssize_t occ, uint16_t s);
 int Fax3PreEncode(cf_ctx_t *sp, uint16_t s);
-int Fax3Encode(cf_ctx_t *sp, uint8_t *bp, tmsize_t cc, uint16_t s);
+int Fax3Encode(cf_ctx_t *sp, uint8_t *bp, ssize_t cc, uint16_t s);
 int Fax3PostEncode(cf_ctx_t *sp);
-int Fax4Encode(cf_ctx_t *sp, uint8_t *bp, tmsize_t cc, uint16_t s);
+int Fax4Encode(cf_ctx_t *sp, uint8_t *bp, ssize_t cc, uint16_t s);
 int Fax4PostEncode(cf_ctx_t *sp);
 
 #endif /* CF_H */
