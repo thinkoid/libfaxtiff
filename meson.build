@@ -1,4 +1,4 @@
-project('faxtiff', 'c',
+project('ccittfax', 'c',
   version : '0.1',
   default_options : [
     'warning_level=2',

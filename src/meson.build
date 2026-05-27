@@ -3,7 +3,7 @@
 src_inc = include_directories('.')
 inc_lib = include_directories('../include')
 
-faxtiff_lib = static_library('faxtiff',
+ccittfax_lib = static_library('ccittfax',
   sources : [
     'cf.c',
     'fax3.c',
@@ -13,7 +13,7 @@ faxtiff_lib = static_library('faxtiff',
   pic : false,
 )
 
-faxtiff_dep = declare_dependency(
-  link_with : faxtiff_lib,
+ccittfax_dep = declare_dependency(
+  link_with : ccittfax_lib,
   include_directories : [src_inc, inc_lib],
 )

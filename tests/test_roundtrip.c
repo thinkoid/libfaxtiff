@@ -3,8 +3,8 @@
 /*
  * Round-trip tests for libccittfax.
  *
- * Each test encodes synthetic pixel data with faxtiff_encode(), decodes the result
- * with faxtiff_decode(), and verifies the output matches the input.  No external
+ * Each test encodes synthetic pixel data with ccittfax_encode(), decodes the result
+ * with ccittfax_decode(), and verifies the output matches the input.  No external
  * files or side effects.
  *
  * Pixel buffer convention:
@@ -17,7 +17,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include <faxtiff/faxtiff.h>
+#include <ccittfax/ccittfax.h>
 
 #include "test.h"
 
@@ -60,11 +60,11 @@ static char *make_image(int columns, int rows, int pattern)
         return img;
 }
 
-static struct faxtiff_params_t
-make_params(faxtiff_variant_t variant, int columns, int rows,
-            int end_of_line, int end_of_block, faxtiff_fill_t fill, int maxk)
+static struct ccittfax_params_t
+make_params(ccittfax_variant_t variant, int columns, int rows,
+            int end_of_line, int end_of_block, ccittfax_fill_t fill, int maxk)
 {
-        struct faxtiff_params_t p;
+        struct ccittfax_params_t p;
         memset(&p, 0, sizeof p);
         p.variant      = variant;
         p.columns      = columns;
@@ -77,20 +77,20 @@ make_params(faxtiff_variant_t variant, int columns, int rows,
 }
 
 /*
- * Encode src with faxtiff_encode(), decode the result with faxtiff_decode(), compare.
+ * Encode src with ccittfax_encode(), decode the result with ccittfax_decode(), compare.
  * Returns 1 if decoded output matches src, 0 otherwise.
  */
 static int
-roundtrip(const char *src, const struct faxtiff_params_t *params)
+roundtrip(const char *src, const struct ccittfax_params_t *params)
 {
         size_t rb  = rowbytes(params->columns);
         size_t len = rb * (size_t)params->rows;
 
-        struct faxtiff_buffer_t *enc = faxtiff_encode(src, params);
+        struct ccittfax_buffer_t *enc = ccittfax_encode(src, params);
         if (!enc)
                 return 0;
 
-        struct faxtiff_buffer_t *dec = faxtiff_decode(enc->buf, enc->len, params);
+        struct ccittfax_buffer_t *dec = ccittfax_decode(enc->buf, enc->len, params);
         free(enc->buf);
         free(enc);
 
@@ -111,7 +111,7 @@ static void
 test_g4_all_white(struct test_t *t)
 {
         NOTE(("test_g4_all_white"));
-        struct faxtiff_params_t p = make_params(FAXTIFF_VARIANT_G4, 128, 16, 0, 1, FAXTIFF_FILL_MSB2LSB, 2);
+        struct ccittfax_params_t p = make_params(CCITTFAX_VARIANT_G4, 128, 16, 0, 1, CCITTFAX_FILL_MSB2LSB, 2);
         char *img = make_image(p.columns, p.rows, 0);
         TEST(t, roundtrip(img, &p), "G4 all-white 128x16");
         free(img);
@@ -121,7 +121,7 @@ static void
 test_g4_all_black(struct test_t *t)
 {
         NOTE(("test_g4_all_black"));
-        struct faxtiff_params_t p = make_params(FAXTIFF_VARIANT_G4, 128, 16, 0, 1, FAXTIFF_FILL_MSB2LSB, 2);
+        struct ccittfax_params_t p = make_params(CCITTFAX_VARIANT_G4, 128, 16, 0, 1, CCITTFAX_FILL_MSB2LSB, 2);
         char *img = make_image(p.columns, p.rows, 1);
         TEST(t, roundtrip(img, &p), "G4 all-black 128x16");
         free(img);
@@ -131,7 +131,7 @@ static void
 test_g4_checkerboard(struct test_t *t)
 {
         NOTE(("test_g4_checkerboard"));
-        struct faxtiff_params_t p = make_params(FAXTIFF_VARIANT_G4, 128, 16, 0, 1, FAXTIFF_FILL_MSB2LSB, 2);
+        struct ccittfax_params_t p = make_params(CCITTFAX_VARIANT_G4, 128, 16, 0, 1, CCITTFAX_FILL_MSB2LSB, 2);
         char *img = make_image(p.columns, p.rows, 2);
         TEST(t, roundtrip(img, &p), "G4 checkerboard 128x16");
         free(img);
@@ -141,7 +141,7 @@ static void
 test_g4_alternating_rows(struct test_t *t)
 {
         NOTE(("test_g4_alternating_rows"));
-        struct faxtiff_params_t p = make_params(FAXTIFF_VARIANT_G4, 128, 16, 0, 1, FAXTIFF_FILL_MSB2LSB, 2);
+        struct ccittfax_params_t p = make_params(CCITTFAX_VARIANT_G4, 128, 16, 0, 1, CCITTFAX_FILL_MSB2LSB, 2);
         char *img = make_image(p.columns, p.rows, 3);
         TEST(t, roundtrip(img, &p), "G4 alternating rows 128x16");
         free(img);
@@ -155,7 +155,7 @@ static void
 test_g3_1d_all_white(struct test_t *t)
 {
         NOTE(("test_g3_1d_all_white"));
-        struct faxtiff_params_t p = make_params(FAXTIFF_VARIANT_G3_1D, 128, 8, 0, 0, FAXTIFF_FILL_MSB2LSB, 2);
+        struct ccittfax_params_t p = make_params(CCITTFAX_VARIANT_G3_1D, 128, 8, 0, 0, CCITTFAX_FILL_MSB2LSB, 2);
         char *img = make_image(p.columns, p.rows, 0);
         TEST(t, roundtrip(img, &p), "G3_1D all-white 128x8");
         free(img);
@@ -165,7 +165,7 @@ static void
 test_g3_1d_checkerboard(struct test_t *t)
 {
         NOTE(("test_g3_1d_checkerboard"));
-        struct faxtiff_params_t p = make_params(FAXTIFF_VARIANT_G3_1D, 128, 8, 0, 0, FAXTIFF_FILL_MSB2LSB, 2);
+        struct ccittfax_params_t p = make_params(CCITTFAX_VARIANT_G3_1D, 128, 8, 0, 0, CCITTFAX_FILL_MSB2LSB, 2);
         char *img = make_image(p.columns, p.rows, 2);
         TEST(t, roundtrip(img, &p), "G3_1D checkerboard 128x8");
         free(img);
@@ -180,7 +180,7 @@ test_g3_2d_k2_all_white(struct test_t *t)
 {
         NOTE(("test_g3_2d_k2_all_white"));
         /* G3_2D requires EOL in the stream */
-        struct faxtiff_params_t p = make_params(FAXTIFF_VARIANT_G3_2D, 128, 8, 1, 0, FAXTIFF_FILL_MSB2LSB, 2);
+        struct ccittfax_params_t p = make_params(CCITTFAX_VARIANT_G3_2D, 128, 8, 1, 0, CCITTFAX_FILL_MSB2LSB, 2);
         char *img = make_image(p.columns, p.rows, 0);
         TEST(t, roundtrip(img, &p), "G3_2D k=2 all-white 128x8");
         free(img);
@@ -190,7 +190,7 @@ static void
 test_g3_2d_k2_alternating_rows(struct test_t *t)
 {
         NOTE(("test_g3_2d_k2_alternating_rows"));
-        struct faxtiff_params_t p = make_params(FAXTIFF_VARIANT_G3_2D, 128, 8, 1, 0, FAXTIFF_FILL_MSB2LSB, 2);
+        struct ccittfax_params_t p = make_params(CCITTFAX_VARIANT_G3_2D, 128, 8, 1, 0, CCITTFAX_FILL_MSB2LSB, 2);
         char *img = make_image(p.columns, p.rows, 3);
         TEST(t, roundtrip(img, &p), "G3_2D k=2 alternating rows 128x8");
         free(img);
@@ -200,7 +200,7 @@ static void
 test_g3_2d_k4_checkerboard(struct test_t *t)
 {
         NOTE(("test_g3_2d_k4_checkerboard"));
-        struct faxtiff_params_t p = make_params(FAXTIFF_VARIANT_G3_2D, 128, 8, 1, 0, FAXTIFF_FILL_MSB2LSB, 4);
+        struct ccittfax_params_t p = make_params(CCITTFAX_VARIANT_G3_2D, 128, 8, 1, 0, CCITTFAX_FILL_MSB2LSB, 4);
         char *img = make_image(p.columns, p.rows, 2);
         TEST(t, roundtrip(img, &p), "G3_2D k=4 checkerboard 128x8");
         free(img);
@@ -214,7 +214,7 @@ static void
 test_single_row(struct test_t *t)
 {
         NOTE(("test_single_row"));
-        struct faxtiff_params_t p = make_params(FAXTIFF_VARIANT_G4, 64, 1, 0, 1, FAXTIFF_FILL_MSB2LSB, 2);
+        struct ccittfax_params_t p = make_params(CCITTFAX_VARIANT_G4, 64, 1, 0, 1, CCITTFAX_FILL_MSB2LSB, 2);
         char *img = make_image(p.columns, p.rows, 2);
         TEST(t, roundtrip(img, &p), "G4 single row 64x1");
         free(img);
@@ -224,7 +224,7 @@ static void
 test_single_pixel_wide(struct test_t *t)
 {
         NOTE(("test_single_pixel_wide"));
-        struct faxtiff_params_t p = make_params(FAXTIFF_VARIANT_G4, 1, 4, 0, 1, FAXTIFF_FILL_MSB2LSB, 2);
+        struct ccittfax_params_t p = make_params(CCITTFAX_VARIANT_G4, 1, 4, 0, 1, CCITTFAX_FILL_MSB2LSB, 2);
         /* alternating black/white rows packed into the top bit of each byte */
         char img[4] = { (char)0x00, (char)0x80, (char)0x00, (char)0x80 };
         TEST(t, roundtrip(img, &p), "G4 single-pixel-wide 1x4");
@@ -240,7 +240,7 @@ test_nonbyte_width(struct test_t *t)
          * zeroes padding) is exact.
          */
         NOTE(("test_nonbyte_width"));
-        struct faxtiff_params_t p = make_params(FAXTIFF_VARIANT_G4, 13, 8, 0, 1, FAXTIFF_FILL_MSB2LSB, 2);
+        struct ccittfax_params_t p = make_params(CCITTFAX_VARIANT_G4, 13, 8, 0, 1, CCITTFAX_FILL_MSB2LSB, 2);
         char *img = make_image(p.columns, p.rows, 2);
 
         size_t rb = rowbytes(p.columns);
@@ -258,7 +258,7 @@ test_large_image(struct test_t *t)
 {
         /* A4 at 300 dpi: 2480 × 3508 — exercises run-array allocation */
         NOTE(("test_large_image: A4 300dpi all-white"));
-        struct faxtiff_params_t p = make_params(FAXTIFF_VARIANT_G4, 2480, 3508, 0, 1, FAXTIFF_FILL_MSB2LSB, 2);
+        struct ccittfax_params_t p = make_params(CCITTFAX_VARIANT_G4, 2480, 3508, 0, 1, CCITTFAX_FILL_MSB2LSB, 2);
         char *img = make_image(p.columns, p.rows, 0);
         TEST(t, roundtrip(img, &p), "G4 A4@300dpi all-white");
         free(img);
@@ -272,10 +272,10 @@ static void
 test_g4_end_of_block_0_rejected(struct test_t *t)
 {
         NOTE(("test_g4_end_of_block_0_rejected"));
-        struct faxtiff_params_t p = make_params(FAXTIFF_VARIANT_G4, 64, 4, 0, 0, FAXTIFF_FILL_MSB2LSB, 2);
+        struct ccittfax_params_t p = make_params(CCITTFAX_VARIANT_G4, 64, 4, 0, 0, CCITTFAX_FILL_MSB2LSB, 2);
         char *img = make_image(p.columns, p.rows, 0);
         /* cfc must return 0 for this unsupported combination */
-        struct faxtiff_buffer_t *enc = faxtiff_encode(img, &p);
+        struct ccittfax_buffer_t *enc = ccittfax_encode(img, &p);
         TEST(t, enc == 0, "G4 end_of_block=0 rejected by cfc");
         if (enc) { free(enc->buf); free(enc); }
         free(img);

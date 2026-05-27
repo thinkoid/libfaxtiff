@@ -1,16 +1,16 @@
 /* -*- mode: c; -*- */
 
-#ifndef FAXTIFF_H
-#define FAXTIFF_H
+#ifndef CCITTFAX_H
+#define CCITTFAX_H
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-#include <faxtiff/faxtiff.h>
+#include <ccittfax/ccittfax.h>
 
 #ifdef __cplusplus
 }
 #endif
 
-#endif /* FAXTIFF_H */
+#endif /* CCITTFAX_H */

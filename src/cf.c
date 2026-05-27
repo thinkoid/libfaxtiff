@@ -22,7 +22,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include <faxtiff/faxtiff.h>
+#include <ccittfax/ccittfax.h>
 
 #include "cf.h"
 #include "cf_ctx.h"
@@ -283,7 +283,7 @@ size_t cfc_bytes_written(const cf_ctx_t *sp)
 #define STR(x)  STR_(x)
 
 const char *
-faxtiff_version(void)
+ccittfax_version(void)
 {
 #ifdef VERSION
         return STR(VERSION);
@@ -297,7 +297,7 @@ faxtiff_version(void)
 /* ------------------------------------------------------------------ */
 
 /*
- * Validate faxtiff_params_t.  Returns 0 and emits a diagnostic on any
+ * Validate ccittfax_params_t.  Returns 0 and emits a diagnostic on any
  * invalid combination, 1 if the parameters are acceptable.
  *
  * G4 (T.6 MMR) requires end_of_block=1.  The decoder's EXPAND2D macro
@@ -308,19 +308,19 @@ faxtiff_version(void)
  * end_of_block=0 is therefore unsupported for G4.
  */
 static int
-validate_params(const struct faxtiff_params_t *p)
+validate_params(const struct ccittfax_params_t *p)
 {
         if(0 == p) {
-                fprintf(stderr, "faxtiff: null params\n");
+                fprintf(stderr, "ccittfax: null params\n");
                 return 0;
         }
         if(p->columns <= 0 || p->rows <= 0) {
-                fprintf(stderr, "faxtiff: columns and rows must be > 0\n");
+                fprintf(stderr, "ccittfax: columns and rows must be > 0\n");
                 return 0;
         }
-        if(p->variant == FAXTIFF_VARIANT_G4 && !p->end_of_block) {
+        if(p->variant == CCITTFAX_VARIANT_G4 && !p->end_of_block) {
                 fprintf(stderr,
-                    "faxtiff: end_of_block=0 is not supported for G4 "
+                    "ccittfax: end_of_block=0 is not supported for G4 "
                     "(the decoder requires EOFB to terminate cleanly)\n");
                 return 0;
         }
@@ -332,12 +332,12 @@ validate_params(const struct faxtiff_params_t *p)
 /* ------------------------------------------------------------------ */
 
 /*
- * Translate public faxtiff_params_t into the CF_MODE_* bitfield expected
+ * Translate public ccittfax_params_t into the CF_MODE_* bitfield expected
  * by cf_init().  The public API expresses intent (end_of_line, end_of_block);
  * the internal API expresses negations (NOEOL, NORTC, NOEOFB).
  */
 static int
-params_to_mode(const struct faxtiff_params_t *p)
+params_to_mode(const struct ccittfax_params_t *p)
 {
         int mode = 0;
 
@@ -351,10 +351,10 @@ params_to_mode(const struct faxtiff_params_t *p)
         return mode;
 }
 
-static struct faxtiff_buffer_t *
+static struct ccittfax_buffer_t *
 make_buffer(size_t cap)
 {
-        struct faxtiff_buffer_t *b = calloc(1, sizeof *b);
+        struct ccittfax_buffer_t *b = calloc(1, sizeof *b);
         if(0 == b)
                 return 0;
         b->buf = calloc(1, cap);
@@ -368,14 +368,14 @@ make_buffer(size_t cap)
 }
 
 /* ------------------------------------------------------------------ */
-/* faxtiff_encode                                                       */
+/* ccittfax_encode                                                       */
 /* ------------------------------------------------------------------ */
 
-struct faxtiff_buffer_t *
-faxtiff_encode(const char *src, const struct faxtiff_params_t *params)
+struct ccittfax_buffer_t *
+ccittfax_encode(const char *src, const struct ccittfax_params_t *params)
 {
         cf_ctx_t               *ctx = 0;
-        struct faxtiff_buffer_t *out = 0;
+        struct ccittfax_buffer_t *out = 0;
         size_t                   rb, bufsz;
         int                      r;
 
@@ -392,19 +392,19 @@ faxtiff_encode(const char *src, const struct faxtiff_params_t *params)
             (int)params->fill,
             params->maxk > 0 ? params->maxk : 2);
         if(0 == ctx) {
-                fprintf(stderr, "faxtiff_encode: cf_init failed\n");
+                fprintf(stderr, "ccittfax_encode: cf_init failed\n");
                 return 0;
         }
 
         out = make_buffer(bufsz);
         if(0 == out) {
-                fprintf(stderr, "faxtiff_encode: malloc: %s\n", strerror(errno));
+                fprintf(stderr, "ccittfax_encode: malloc: %s\n", strerror(errno));
                 cf_free(ctx);
                 return 0;
         }
 
         if(0 == cfc_begin(ctx, (uint8_t *)out->buf, bufsz)) {
-                fprintf(stderr, "faxtiff_encode: cfc_begin failed\n");
+                fprintf(stderr, "ccittfax_encode: cfc_begin failed\n");
                 goto err;
         }
 
@@ -412,13 +412,13 @@ faxtiff_encode(const char *src, const struct faxtiff_params_t *params)
                 const uint8_t *row = (const uint8_t *)src + (size_t)r * rb;
                 if(cfc_row(ctx, row, rb) != 1) {
                         fprintf(stderr,
-                            "faxtiff_encode: cfc_row failed at row %d\n", r);
+                            "ccittfax_encode: cfc_row failed at row %d\n", r);
                         goto err;
                 }
         }
 
         if(0 == cfc_end(ctx)) {
-                fprintf(stderr, "faxtiff_encode: cfc_end failed\n");
+                fprintf(stderr, "ccittfax_encode: cfc_end failed\n");
                 goto err;
         }
 
@@ -434,15 +434,15 @@ err:
 }
 
 /* ------------------------------------------------------------------ */
-/* faxtiff_decode                                                       */
+/* ccittfax_decode                                                       */
 /* ------------------------------------------------------------------ */
 
-struct faxtiff_buffer_t *
-faxtiff_decode(const char *src, size_t srclen,
-               const struct faxtiff_params_t *params)
+struct ccittfax_buffer_t *
+ccittfax_decode(const char *src, size_t srclen,
+               const struct ccittfax_params_t *params)
 {
         cf_ctx_t               *ctx = 0;
-        struct faxtiff_buffer_t *out = 0;
+        struct ccittfax_buffer_t *out = 0;
         size_t                   rb, outbytes;
         int                      r;
 
@@ -459,19 +459,19 @@ faxtiff_decode(const char *src, size_t srclen,
             (int)params->fill,
             params->maxk > 0 ? params->maxk : 2);
         if(0 == ctx) {
-                fprintf(stderr, "faxtiff_decode: cf_init failed\n");
+                fprintf(stderr, "ccittfax_decode: cf_init failed\n");
                 return 0;
         }
 
         out = make_buffer(outbytes);
         if(0 == out) {
-                fprintf(stderr, "faxtiff_decode: malloc: %s\n", strerror(errno));
+                fprintf(stderr, "ccittfax_decode: malloc: %s\n", strerror(errno));
                 cf_free(ctx);
                 return 0;
         }
 
         if(0 == cfd_begin(ctx, (const uint8_t *)src, srclen)) {
-                fprintf(stderr, "faxtiff_decode: cfd_begin failed\n");
+                fprintf(stderr, "ccittfax_decode: cfd_begin failed\n");
                 goto err;
         }
 
@@ -480,7 +480,7 @@ faxtiff_decode(const char *src, size_t srclen,
                 int rc = cfd_row(ctx, row, rb);
                 if(rc < 0) {
                         fprintf(stderr,
-                            "faxtiff_decode: decode error at row %d\n", r);
+                            "ccittfax_decode: decode error at row %d\n", r);
                         goto err;
                 }
                 if(rc == 0)

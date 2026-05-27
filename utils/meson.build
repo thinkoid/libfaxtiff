@@ -6,7 +6,7 @@ src_inc  = include_directories('../src')
 executable('cfc',
   sources : 'cfc.c',
   include_directories : [stb_inc, src_inc],
-  dependencies : [faxtiff_dep, cc.find_library('m')],
+  dependencies : [ccittfax_dep, cc.find_library('m')],
   c_args : [
     '-D_POSIX_C_SOURCE=200809L',
     '-Wno-unused-function',
@@ -17,6 +17,6 @@ executable('cfc',
 executable('cfd',
   sources : 'cfd.c',
   include_directories : src_inc,
-  dependencies : faxtiff_dep,
+  dependencies : ccittfax_dep,
   c_args : ['-D_POSIX_C_SOURCE=200809L'],
 )
