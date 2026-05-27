@@ -14,15 +14,11 @@
  *   FAXTIFF_VARIANT_G3_1D  T.4 1-dimensional (Group 3, 1D)
  *   FAXTIFF_VARIANT_G3_2D  T.4 2-dimensional (Group 3, 2D)
  *   FAXTIFF_VARIANT_G4     T.6 (Group 4, MMR)
- *   FAXTIFF_VARIANT_RLE    Modified Huffman RLE, byte-aligned rows
- *   FAXTIFF_VARIANT_RLEW   Modified Huffman RLE, word-aligned rows
  */
 typedef enum {
         FAXTIFF_VARIANT_G3_1D = 0,
         FAXTIFF_VARIANT_G3_2D,
         FAXTIFF_VARIANT_G4,
-        FAXTIFF_VARIANT_RLE,
-        FAXTIFF_VARIANT_RLEW,
 } faxtiff_variant_t;
 
 /*

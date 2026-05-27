@@ -23,8 +23,6 @@
 #define CF_G3_1D  FAXTIFF_VARIANT_G3_1D
 #define CF_G3_2D  FAXTIFF_VARIANT_G3_2D
 #define CF_G4     FAXTIFF_VARIANT_G4
-#define CF_RLE    FAXTIFF_VARIANT_RLE
-#define CF_RLEW   FAXTIFF_VARIANT_RLEW
 
 /* Internal aliases so src/ code can keep using cf_variant_t / cf_fill_t */
 typedef faxtiff_variant_t  cf_variant_t;
@@ -39,8 +37,6 @@ typedef faxtiff_fill_t     cf_fill_t;
 
 #define CF_MODE_NORTC     0x0001 /* G3: omit RTC at end of data */
 #define CF_MODE_NOEOL     0x0002 /* G3: no EOL code at end of row */
-#define CF_MODE_BYTEALIGN 0x0004 /* G3: byte-align each row */
-#define CF_MODE_WORDALIGN 0x0008 /* G3: word-align each row */
 #define CF_MODE_NOEOFB    0x0010 /* G4: omit EOFB at end of data */
 
 /* ------------------------------------------------------------------ */

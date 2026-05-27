@@ -924,13 +924,6 @@ static int Fax3Encode1DRow(cf_ctx_t *sp, unsigned char *bp, uint32_t bits)
                 if(bs >= bits)
                         break;
         }
-        if(sp->mode & (CF_MODE_BYTEALIGN | CF_MODE_WORDALIGN)) {
-                if(sp->bit != 8) /* byte-align */
-                        Fax3FlushBits(sp, sp);
-                if((sp->mode & CF_MODE_WORDALIGN) &&
-                   !isAligned(sp->rawcp, uint16_t))
-                        Fax3FlushBits(sp, sp);
-        }
         return (1);
 }
 
@@ -1180,76 +1173,4 @@ int Fax4PostEncode(cf_ctx_t *sp)
         return 1;
 }
 
-/* ------------------------------------------------------------------ */
-/* Modified Huffman RLE decoder (used for CF_RLE and CF_RLEW)    */
-/* ------------------------------------------------------------------ */
 
-int Fax3DecodeRLE(cf_ctx_t *sp, uint8_t *buf, tmsize_t occ, uint16_t s)
-{
-        DECLARE_STATE("Fax3DecodeRLE");
-        int mode = sp->mode;
-        (void)s;
-        if(occ % sp->rowbytes) {
-                cf_log(
-                    CF_LOG_ERROR, module,
-                    "Fractional scanlines cannot be read");
-                return -1;
-        }
-        if(CheckReachedCounters(sp, module))
-                return -1;
-        CACHE_STATE();
-        thisrun = sp->curruns;
-        while(occ > 0) {
-                a0 = 0;
-                RunLength = 0;
-                pa = thisrun;
-                EXPAND1D(EOFRLE);
-                (*sp->fill)(buf, thisrun, pa, lastx);
-                /*
-                 * Row-end alignment for RLE/RLEW.
-                 *
-                 * The bit accumulator may have pre-fetched 0, 1, or 2 bytes
-                 * beyond the logical end of the row's codes.  We must flush it
-                 * entirely and re-position the raw stream pointer at the next
-                 * aligned boundary.
-                 *
-                 * BitsAvail is always a multiple of 8 here because EXPAND1D
-                 * only loads bytes (NeedBits8/16), so pre-fetched data is
-                 * always whole bytes.
-                 */
-                if(mode & (CF_MODE_BYTEALIGN | CF_MODE_WORDALIGN)) {
-                        /* Un-consume any pre-fetched bytes still sitting in the
-                         * accumulator */
-                        int prefetched = BitsAvail / 8;
-                        sp->rawcc -= (tmsize_t)((uint8_t *)cp - sp->rawcp);
-                        sp->rawcp = (uint8_t *)cp;
-                        sp->rawcp -= prefetched;
-                        sp->rawcc += prefetched;
-                        BitsAvail = 0;
-                        BitAcc = 0;
-
-                        if(mode & CF_MODE_WORDALIGN) {
-                                /* Advance past the pad byte if the stream is at
-                                 * an odd offset */
-                                if(((uintptr_t)sp->rawcp & 1) &&
-                                   sp->rawcc > 0) {
-                                        sp->rawcp++;
-                                        sp->rawcc--;
-                                }
-                        }
-                        /* Re-load the cache */
-                        cp = (unsigned char *)sp->rawcp;
-                        ep = cp + sp->rawcc;
-                }
-                buf += sp->rowbytes;
-                occ -= sp->rowbytes;
-                sp->line++;
-                continue;
-        EOFRLE:
-                (*sp->fill)(buf, thisrun, pa, lastx);
-                UNCACHE_STATE();
-                return -1;
-        }
-        UNCACHE_STATE();
-        return 1;
-}

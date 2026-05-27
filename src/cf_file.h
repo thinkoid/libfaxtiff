@@ -22,8 +22,6 @@
 #define CF_FILE_G3_1D 0
 #define CF_FILE_G3_2D 1
 #define CF_FILE_G4 2
-#define CF_FILE_RLE 3
-#define CF_FILE_RLEW 4
 
 /* Maps to CF_FILL_* in cf.h */
 #define CF_FILE_FILL_MSB2LSB 1
@@ -33,7 +31,7 @@
 typedef struct {
         uint32_t magic;      /* CF_FILE_MAGIC                              */
         uint8_t version;     /* CF_FILE_VERSION                            */
-        uint8_t variant;     /* CF_FILE_G3_1D / G3_2D / G4 / RLE / RLEW   */
+        uint8_t variant;     /* CF_FILE_G3_1D / G3_2D / G4              */
         uint8_t fill_order;  /* CF_FILE_FILL_MSB2LSB or CF_FILE_FILL_LSB2MSB  */
         uint8_t mode_flags;  /* CF_MODE_* bits (NORTC, NOEOL, etc.)  */
         uint32_t width;      /* image width in pixels                   */

@@ -207,50 +207,6 @@ test_g3_2d_k4_checkerboard(struct test_t *t)
 }
 
 /* ------------------------------------------------------------------ */
-/* Tests — RLE / RLEW                                                  */
-/* ------------------------------------------------------------------ */
-
-static void
-test_rle_all_white(struct test_t *t)
-{
-        NOTE(("test_rle_all_white"));
-        struct faxtiff_params_t p = make_params(FAXTIFF_VARIANT_RLE, 128, 8, 0, 0, FAXTIFF_FILL_MSB2LSB, 2);
-        char *img = make_image(p.columns, p.rows, 0);
-        TEST(t, roundtrip(img, &p), "RLE all-white 128x8");
-        free(img);
-}
-
-static void
-test_rle_checkerboard(struct test_t *t)
-{
-        NOTE(("test_rle_checkerboard"));
-        struct faxtiff_params_t p = make_params(FAXTIFF_VARIANT_RLE, 128, 8, 0, 0, FAXTIFF_FILL_MSB2LSB, 2);
-        char *img = make_image(p.columns, p.rows, 2);
-        TEST(t, roundtrip(img, &p), "RLE checkerboard 128x8");
-        free(img);
-}
-
-static void
-test_rlew_all_white(struct test_t *t)
-{
-        NOTE(("test_rlew_all_white"));
-        struct faxtiff_params_t p = make_params(FAXTIFF_VARIANT_RLEW, 128, 8, 0, 0, FAXTIFF_FILL_MSB2LSB, 2);
-        char *img = make_image(p.columns, p.rows, 0);
-        TEST(t, roundtrip(img, &p), "RLEW all-white 128x8");
-        free(img);
-}
-
-static void
-test_rlew_checkerboard(struct test_t *t)
-{
-        NOTE(("test_rlew_checkerboard"));
-        struct faxtiff_params_t p = make_params(FAXTIFF_VARIANT_RLEW, 128, 8, 0, 0, FAXTIFF_FILL_MSB2LSB, 2);
-        char *img = make_image(p.columns, p.rows, 2);
-        TEST(t, roundtrip(img, &p), "RLEW checkerboard 128x8");
-        free(img);
-}
-
-/* ------------------------------------------------------------------ */
 /* Tests — edge-case dimensions                                        */
 /* ------------------------------------------------------------------ */
 
@@ -349,12 +305,6 @@ main(void)
         test_g3_2d_k2_all_white(&t);
         test_g3_2d_k2_alternating_rows(&t);
         test_g3_2d_k4_checkerboard(&t);
-
-        STEP(("RLE / RLEW"));
-        test_rle_all_white(&t);
-        test_rle_checkerboard(&t);
-        test_rlew_all_white(&t);
-        test_rlew_checkerboard(&t);
 
         STEP(("edge-case dimensions"));
         test_single_row(&t);

@@ -105,7 +105,6 @@ int Fax3PreDecode(cf_ctx_t *sp, uint16_t s);
 int Fax3Decode1D(cf_ctx_t *sp, uint8_t *buf, tmsize_t occ, uint16_t s);
 int Fax3Decode2D(cf_ctx_t *sp, uint8_t *buf, tmsize_t occ, uint16_t s);
 int Fax4Decode(cf_ctx_t *sp, uint8_t *buf, tmsize_t occ, uint16_t s);
-int Fax3DecodeRLE(cf_ctx_t *sp, uint8_t *buf, tmsize_t occ, uint16_t s);
 int Fax3PreEncode(cf_ctx_t *sp, uint16_t s);
 int Fax3Encode(cf_ctx_t *sp, uint8_t *bp, tmsize_t cc, uint16_t s);
 int Fax3PostEncode(cf_ctx_t *sp);

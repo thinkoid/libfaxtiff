@@ -9,7 +9,7 @@
  * Usage:
  *   cfc [options] input.bmp
  *
- *   -v VARIANT   g3_1d | g3_2d | g4 | rle | rlew   (default: g4)
+ *   -v VARIANT   g3_1d | g3_2d | g4   (default: g4)
  *   -f FILL      msb | lsb                          (default: msb)
  *   -k MAXK      K factor for g3_2d: 2 or 4         (default: 2)
  *   -e           include EOL codes (G3)
@@ -62,7 +62,7 @@ static void usage(void)
         fputs(
             "Usage: cfc [options] input.bmp\n"
             "\n"
-            "  -v VARIANT   g3_1d|g3_2d|g4|rle|rlew  (default: g4)\n"
+            "  -v VARIANT   g3_1d|g3_2d|g4          (default: g4)\n"
             "  -f FILL      msb|lsb                   (default: msb)\n"
             "  -k MAXK      K factor for g3_2d: 2|4   (default: 2)\n"
             "  -e           include EOL codes (G3)\n"
@@ -101,8 +101,6 @@ static args_t parse_args(int argc, char **argv)
                         if      (0 == strcmp(optarg, "g3_1d")) a.p.variant = FAXTIFF_VARIANT_G3_1D;
                         else if (0 == strcmp(optarg, "g3_2d")) a.p.variant = FAXTIFF_VARIANT_G3_2D;
                         else if (0 == strcmp(optarg, "g4"))    a.p.variant = FAXTIFF_VARIANT_G4;
-                        else if (0 == strcmp(optarg, "rle"))   a.p.variant = FAXTIFF_VARIANT_RLE;
-                        else if (0 == strcmp(optarg, "rlew"))  a.p.variant = FAXTIFF_VARIANT_RLEW;
                         else {
                                 fprintf(stderr, "cfc: unknown variant '%s'\n", optarg);
                                 usage();

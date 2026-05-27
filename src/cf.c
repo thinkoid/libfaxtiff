@@ -38,7 +38,6 @@ int Fax3PreDecode(cf_ctx_t *sp, uint16_t s);
 int Fax3Decode1D(cf_ctx_t *sp, uint8_t *buf, tmsize_t occ, uint16_t s);
 int Fax3Decode2D(cf_ctx_t *sp, uint8_t *buf, tmsize_t occ, uint16_t s);
 int Fax4Decode(cf_ctx_t *sp, uint8_t *buf, tmsize_t occ, uint16_t s);
-int Fax3DecodeRLE(cf_ctx_t *sp, uint8_t *buf, tmsize_t occ, uint16_t s);
 
 int Fax3PreEncode(cf_ctx_t *sp, uint16_t s);
 int Fax3Encode(cf_ctx_t *sp, uint8_t *bp, tmsize_t cc, uint16_t s);
@@ -154,14 +153,6 @@ cf_ctx_t *cf_init(
                 sp->groupoptions = 0;
                 sp->maxk = 0;
                 break;
-        case CF_RLE:
-                sp->mode |= CF_MODE_NOEOL | CF_MODE_BYTEALIGN;
-                sp->maxk = 0;
-                break;
-        case CF_RLEW:
-                sp->mode |= CF_MODE_NOEOL | CF_MODE_WORDALIGN;
-                sp->maxk = 0;
-                break;
         default: /* CF_G3_1D */
                 sp->groupoptions = 0;
                 sp->maxk = 0;
@@ -218,10 +209,6 @@ int cfd_row(cf_ctx_t *sp, uint8_t *dst, size_t dstlen)
                 break;
         case CF_G4:
                 ret = Fax4Decode(sp, dst, (tmsize_t)dstlen, 0);
-                break;
-        case CF_RLE:
-        case CF_RLEW:
-                ret = Fax3DecodeRLE(sp, dst, (tmsize_t)dstlen, 0);
                 break;
         default: /* CF_G3_1D */
                 ret = Fax3Decode1D(sp, dst, (tmsize_t)dstlen, 0);
@@ -360,17 +347,6 @@ params_to_mode(const struct faxtiff_params_t *p)
         }
         if(!p->end_of_block)
                 mode |= CF_MODE_NOEOFB;
-
-        switch(p->variant) {
-        case FAXTIFF_VARIANT_RLE:
-                mode |= CF_MODE_BYTEALIGN;
-                break;
-        case FAXTIFF_VARIANT_RLEW:
-                mode |= CF_MODE_WORDALIGN;
-                break;
-        default:
-                break;
-        }
 
         return mode;
 }

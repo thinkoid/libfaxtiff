@@ -55,8 +55,6 @@ static const char *variant_name(uint8_t v)
         case CF_FILE_G3_1D:  return "G3_1D";
         case CF_FILE_G3_2D:  return "G3_2D";
         case CF_FILE_G4:     return "G4";
-        case CF_FILE_RLE:    return "RLE";
-        case CF_FILE_RLEW:   return "RLEW";
         default:             return "unknown";
         }
 }
