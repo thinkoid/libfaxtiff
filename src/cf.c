@@ -193,7 +193,8 @@ int cfd_row(cf_ctx_t *sp, uint8_t *dst, size_t dstlen)
                 ret = Fax3Decode1D(sp, dst, (ssize_t)dstlen, 0);
                 break;
         }
-        sp->line++;
+        /* sp->line is incremented by the Fax3Decode* / Fax4Decode functions
+         * themselves, once per decoded row. */
         return ret;
 }
 
@@ -314,18 +315,23 @@ validate_params(const struct ccittfax_params_t *p)
  * Translate public ccittfax_params_t into the CF_MODE_* bitfield expected
  * by cf_init().  The public API expresses intent (end_of_line, end_of_block);
  * the internal API expresses negations (NOEOL, NORTC, NOEOFB).
+ *
+ * end_of_line  controls per-row EOL codes (G3 only).
+ * end_of_block controls the end-of-data marker: RTC (G3, six EOL codes) or
+ *              EOFB (G4, two EOL codes).  These are conceptually the same
+ *              entity expressed differently by each variant.
  */
 static int
 params_to_mode(const struct ccittfax_params_t *p)
 {
         int mode = 0;
 
-        if(!p->end_of_line) {
-                mode |= CF_MODE_NORTC;
+        if(!p->end_of_line)
                 mode |= CF_MODE_NOEOL;
-        }
-        if(!p->end_of_block)
+        if(!p->end_of_block) {
+                mode |= CF_MODE_NORTC;
                 mode |= CF_MODE_NOEOFB;
+        }
 
         return mode;
 }

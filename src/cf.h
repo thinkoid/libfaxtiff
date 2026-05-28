@@ -147,12 +147,6 @@ void cf_free(cf_ctx_t *ctx);
 /* Internal helpers                                                    */
 /* ------------------------------------------------------------------ */
 
-/* Allocate and initialise run arrays; returns 0 on failure. */
-int cf_setup_runs(cf_ctx_t *ctx, int needs_refline);
-
-/* Free run arrays and reference line. */
-void cf_free_runs(cf_ctx_t *ctx);
-
 /* Bit-reversal table accessor. */
 const unsigned char *cf_bit_rev_table(int reversed);
 

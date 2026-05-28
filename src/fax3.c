@@ -119,14 +119,6 @@ int Fax3PreDecode(cf_ctx_t *sp, uint16_t s)
         sp->eofReachedCount = 0;
         sp->eolReachedCount = 0;
         sp->unexpectedReachedCount = 0;
-        /*
-         * Decoder assumes lsb-to-msb bit order.  Note that we select
-         * this here rather than in Fax3SetupState so that viewers can
-         * hold the image open, fiddle with the FillOrder tag value,
-         * and then re-decode the image.  Otherwise they'd need to close
-         * and open the image to get the state reset.
-         */
-        sp->bitmap = sp->bitmap;
         sp->curruns = sp->runs;
         if(sp->refruns) { /* init reference line to white */
                 sp->refruns = sp->runs + sp->nruns;
@@ -1055,38 +1047,6 @@ int Fax3PostEncode(cf_ctx_t *sp)
         return (1);
 }
 
-static int _Fax3Close(cf_ctx_t *sp)
-{
-        if((sp->mode & CF_MODE_NORTC) == 0 && sp->rawcp) {
-                unsigned int code = EOL;
-                unsigned int length = 12;
-                int i;
-
-                if((sp->groupoptions & GROUP3OPT_2DENCODING)) {
-                        code = (code << 1) | (sp->tag == G3_1D);
-                        length++;
-                }
-                for(i = 0; i < 6; i++)
-                        Fax3PutBits(sp, code, length);
-                Fax3FlushBits(sp, sp);
-        }
-        return 1;
-}
-
-static void Fax3Close(cf_ctx_t *sp) { _Fax3Close(sp); }
-
-static void Fax3Cleanup(cf_ctx_t *sp)
-{
-
-        assert(sp != 0);
-
-        if(sp->runs)
-                free(sp->runs);
-        if(sp->refline)
-                free(sp->refline);
-
-        /* context block freed by cf_free() */
-}
 
 /* ------------------------------------------------------------------ */
 /* Group 4 (T.6) decoder                                               */

@@ -43,12 +43,6 @@ static void die2(const char *msg, const char *detail)
 /* Utilities                                                            */
 /* ------------------------------------------------------------------ */
 
-static uint32_t read_le32(const uint8_t *src)
-{
-        return (uint32_t)src[0] | ((uint32_t)src[1] << 8) |
-               ((uint32_t)src[2] << 16) | ((uint32_t)src[3] << 24);
-}
-
 static const char *variant_name(uint8_t v)
 {
         switch (v) {
@@ -101,49 +95,44 @@ int main(int argc, char **argv)
         if (0 == fin)
                 die2("cannot open input", opt_input);
 
-        cf_file_hdr_t hdr;
-        if (fread(&hdr, sizeof hdr, 1, fin) != 1)
+        cf_file_hdr_buf_t buf;
+        if (fread(buf, sizeof buf, 1, fin) != 1)
                 die("failed to read header");
 
-        if (read_le32((uint8_t *)&hdr.magic) != CF_FILE_MAGIC)
-                die("not a .cfax file (bad magic)");
-        if (hdr.version != CF_FILE_VERSION) {
-                fprintf(stderr, "cfd: unsupported version %u\n", hdr.version);
+        cf_file_hdr_t hdr;
+        if (!cf_file_hdr_read(buf, &hdr)) {
+                fprintf(stderr, "cfd: not a .cfax file or unsupported version\n");
                 exit(1);
         }
 
-        uint32_t width      = read_le32((uint8_t *)&hdr.width);
-        uint32_t height     = read_le32((uint8_t *)&hdr.height);
-        uint32_t data_bytes = read_le32((uint8_t *)&hdr.data_bytes);
-
-        if (width == 0 || height == 0 || data_bytes == 0)
+        if (hdr.width == 0 || hdr.height == 0 || hdr.data_bytes == 0)
                 die("header has zero dimensions or data length");
 
         fprintf(stderr,
             "cfd: %ux%u px, variant=%s, fill=%s, %u encoded bytes\n",
-            (unsigned)width, (unsigned)height,
+            (unsigned)hdr.width, (unsigned)hdr.height,
             variant_name(hdr.variant),
             hdr.fill_order == CF_FILE_FILL_LSB2MSB ? "lsb" : "msb",
-            (unsigned)data_bytes);
+            (unsigned)hdr.data_bytes);
 
-        uint8_t *enc = malloc(data_bytes);
+        uint8_t *enc = malloc(hdr.data_bytes);
         if (0 == enc) die("out of memory");
-        if (fread(enc, 1, data_bytes, fin) != data_bytes)
+        if (fread(enc, 1, hdr.data_bytes, fin) != hdr.data_bytes)
                 die("truncated encoded data");
         if (fin != stdin) fclose(fin);
 
         /* Build params from header */
         struct ccittfax_params_t p = {
             .variant      = (ccittfax_variant_t)hdr.variant,
-            .columns      = (int)width,
-            .rows         = (int)height,
+            .columns      = (int)hdr.width,
+            .rows         = (int)hdr.height,
             .fill         = (ccittfax_fill_t)hdr.fill_order,
             .maxk         = hdr.maxk ? hdr.maxk : 2,
             .end_of_line  = !(hdr.mode_flags & CF_FILE_MODE_NOEOL),
             .end_of_block = !(hdr.mode_flags & CF_FILE_MODE_NOEOFB),
         };
 
-        struct ccittfax_buffer_t *out = ccittfax_decode((const char *)enc, data_bytes, &p);
+        struct ccittfax_buffer_t *out = ccittfax_decode((const char *)enc, hdr.data_bytes, &p);
         free(enc);
 
         if (0 == out)
@@ -157,7 +146,7 @@ int main(int argc, char **argv)
                 die2("cannot open output", opt_output);
 
         if (0 == opt_raw)
-                fprintf(fout, "P4\n%u %u\n", (unsigned)width, (unsigned)height);
+                fprintf(fout, "P4\n%u %u\n", (unsigned)hdr.width, (unsigned)hdr.height);
 
         if (fwrite(out->buf, 1, out->len, fout) != out->len)
                 die("write failed");
