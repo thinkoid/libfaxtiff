@@ -1,0 +1,286 @@
+#+TITLE: Remove TIFF-isms from libccittfax
+#+AUTHOR: Project Prompt
+#+STARTUP: overview
+
+* Objective
+
+Refactor libccittfax from a carved-out libtiff codec into a standalone CCITT Group 3 / Group 4 fax library.
+
+The goal is to preserve encoding and decoding behavior while removing assumptions, APIs, data structures, and naming conventions inherited from libtiff. The resulting library should operate on CCITT fax bitstreams and image rows without requiring TIFF container concepts.
+
+* Requirements
+
+** 1. Remove TIFF Object Dependence
+
+Identify and eliminate dependencies on TIFF-specific objects and structures.
+
+Examples include:
+
+#+begin_src c
+TIFF *tif;
+tif->tif_dir;
+tif->tif_rawdata;
+TIFFGetField(...);
+TIFFSetField(...);
+#+end_src
+
+Replace these with explicit codec state structures.
+
+Example target architecture:
+
+#+begin_src c
+typedef struct ccittfax_decoder ccittfax_decoder;
+typedef struct ccittfax_encoder ccittfax_encoder;
+#+end_src
+
+Codec state should contain only information required for CCITT fax encoding and decoding.
+
+** 2. Replace TIFF Tag Semantics with Explicit Options
+
+Remove dependence on TIFF directory tags and replace them with explicit codec configuration parameters.
+
+Examples of TIFF-derived concepts:
+
+- GROUP3OPTIONS
+- GROUP4OPTIONS
+- FILLORDER
+- ROWSPERSTRIP
+- IMAGEWIDTH
+- IMAGELENGTH
+- COMPRESSION_CCITTFAX3
+- COMPRESSION_CCITTFAX4
+- PHOTOMETRIC_MINISWHITE
+
+Replace with explicit codec options such as:
+
+#+begin_src c
+uint32_t width;
+uint32_t height;
+
+bool is_2d;
+int k;
+
+bool eol_mode;
+bool byte_aligned_eol;
+
+bool black_is_1;
+
+enum bit_order {
+    CCITTFAX_MSB_FIRST,
+    CCITTFAX_LSB_FIRST
+};
+#+end_src
+
+Codec behavior should not depend on TIFF metadata structures.
+
+** 3. Separate Fax Codec from TIFF Container Logic
+
+The core library should understand only:
+
+- CCITT Group 3 bitstreams
+- CCITT Group 4 bitstreams
+- Scanlines
+- Run-length coding
+- Reference lines
+- Huffman tables
+- Bit-level I/O
+
+The core library must not depend on:
+
+- TIFF directories
+- TIFF strips
+- TIFF tiles
+- TIFF tags
+
+Container-specific logic should be moved to:
+
+#+begin_example
+examples/
+tools/
+optional adapter layer
+#+end_example
+
+** 4. Rename TIFF-Flavored Functions
+
+Identify libtiff-derived public and internal symbols and replace them with project-native naming.
+
+Examples:
+
+#+begin_src c
+TIFFInitCCITTFax3
+TIFFInitCCITTFax4
+
+Fax3Decode
+Fax3Encode
+
+TIFFReverseBits
+
+_TIFFmalloc
+_TIFFfree
+
+TIFFErrorExt
+TIFFWarningExt
+#+end_src
+
+Potential replacements:
+
+#+begin_src c
+ccittfax_decoder_init_g3
+ccittfax_decoder_init_g4
+
+ccittfax_decode_row
+ccittfax_encode_row
+
+ccittfax_reverse_bits
+
+ccittfax_malloc
+ccittfax_free
+
+ccittfax_error
+ccittfax_warning
+#+end_src
+
+Adopt a consistent namespace throughout the library.
+
+** 5. Replace TIFF Error and Memory APIs
+
+Remove use of libtiff utility functions.
+
+Examples:
+
+#+begin_src c
+_TIFFmalloc
+_TIFFrealloc
+_TIFFfree
+
+_TIFFmemcpy
+_TIFFmemset
+
+TIFFErrorExtR
+TIFFWarningExtR
+#+end_src
+
+Preferred approach:
+
+- Use standard C runtime functions initially.
+- Optionally introduce user-supplied allocator and logging callbacks later.
+- Avoid unnecessary abstraction unless required.
+
+Example:
+
+#+begin_src c
+malloc()
+realloc()
+free()
+
+memcpy()
+memset()
+#+end_src
+
+** 6. Make Bit Ordering Explicit
+
+Review all use of TIFF FillOrder semantics.
+
+The standalone codec should expose bit ordering explicitly rather than inheriting TIFF assumptions.
+
+Examples:
+
+#+begin_src c
+enum ccittfax_bit_order {
+    CCITTFAX_MSB_FIRST,
+    CCITTFAX_LSB_FIRST
+};
+#+end_src
+
+Ensure encoding and decoding behavior is independent of TIFF metadata.
+
+** 7. Make Scanline Layout Explicit
+
+Avoid deriving image layout from TIFF structures.
+
+The codec API should explicitly receive:
+
+#+begin_src c
+const uint8_t *src;
+size_t src_len;
+
+uint8_t *dst;
+size_t dst_len;
+
+size_t dst_stride;
+
+uint32_t width;
+uint32_t height;
+#+end_src
+
+All required geometry should be passed directly through the API.
+
+** 8. Remove TIFF Strip and Tile Assumptions
+
+CCITT fax compression is fundamentally stream- and row-oriented.
+
+The codec should not assume:
+
+- TIFF strips
+- TIFF tiles
+- TIFF directory boundaries
+
+Encoding and decoding should operate on:
+
+- Streams
+- Buffers
+- Individual rows
+- Sequences of rows
+
+Any strip-based logic should be moved into compatibility or example layers.
+
+** 9. Preserve an Optional TIFF Compatibility Layer
+
+Do not immediately delete all TIFF-related code.
+
+Instead, isolate it behind a compatibility layer.
+
+Suggested structure:
+
+#+begin_example
+src/
+    ccittfax_decode.c
+    ccittfax_encode.c
+    ccittfax_tables.c
+    ccittfax_bitio.c
+
+compat/
+    libtiff_adapter.c
+
+examples/
+    tiff2fax.c
+    fax2tiff.c
+#+end_example
+
+The codec core should build and function independently of the compatibility layer.
+
+* Refactoring Strategy
+
+Proceed incrementally.
+
+Recommended order:
+
+1. Introduce explicit ccittfax_options structures.
+2. Migrate codec internals to use explicit state.
+3. Replace TIFF utility APIs.
+4. Introduce project-native naming.
+5. Move TIFF-specific code behind adapters.
+6. Remove TIFF directory dependencies.
+7. Verify round-trip correctness after each stage.
+8. Remove obsolete compatibility code only after all tests pass.
+
+* Success Criteria
+
+The refactoring is complete when:
+
+- The core library contains no direct dependency on TIFF data structures.
+- Encoding and decoding operate without a TIFF container.
+- Public APIs expose only CCITT fax concepts.
+- TIFF support, if retained, exists solely as an optional adapter.
+- Existing Group 3 and Group 4 behavior remains unchanged.
+- Round-trip encode/decode tests continue to pass.
