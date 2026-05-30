@@ -10,6 +10,16 @@ The goal is to preserve encoding and decoding behavior while removing assumption
 
 * Requirements
 
+** 0. Naming convention
+
+ccittfax_encoding and ccittfax_decoding prefixes for functions become cfd and cfc, universally.
+
+Code that is common to encoding and decoding is prefixed with cf.
+
+Public API functions OTOH are named verbosely, ccittfax_operation_ or ccitt_operation.
+
+
+
 ** 1. Remove TIFF Object Dependence
 
 Identify and eliminate dependencies on TIFF-specific objects and structures.
@@ -125,19 +135,19 @@ TIFFWarningExt
 Potential replacements:
 
 #+begin_src c
-ccittfax_decoder_init_g3
-ccittfax_decoder_init_g4
+cfd_init_g3
+cfd_init_g4
 
-ccittfax_decode_row
-ccittfax_encode_row
+cfd_row
+cfc_row
 
-ccittfax_reverse_bits
+cf_reverse_bits
 
-ccittfax_malloc
-ccittfax_free
+cf_malloc
+cf_free
 
-ccittfax_error
-ccittfax_warning
+cf_error
+cf_warning
 #+end_src
 
 Adopt a consistent namespace throughout the library.
@@ -186,7 +196,7 @@ The standalone codec should expose bit ordering explicitly rather than inheritin
 Examples:
 
 #+begin_src c
-enum ccittfax_bit_order {
+enum cf_bit_order {
     CCITTFAX_MSB_FIRST,
     CCITTFAX_LSB_FIRST
 };
@@ -201,16 +211,16 @@ Avoid deriving image layout from TIFF structures.
 The codec API should explicitly receive:
 
 #+begin_src c
-const uint8_t *src;
-size_t src_len;
+const unsigned char *src;
+size_t srclen;
 
-uint8_t *dst;
-size_t dst_len;
+unsigned char *dst;
+size_t dstlen;
 
-size_t dst_stride;
+size_t dst_stride; // is this really necessary??
 
-uint32_t width;
-uint32_t height;
+uint32_t width;  // or just w
+uint32_t height; // or just h
 #+end_src
 
 All required geometry should be passed directly through the API.
@@ -244,10 +254,10 @@ Suggested structure:
 
 #+begin_example
 src/
-    ccittfax_decode.c
-    ccittfax_encode.c
-    ccittfax_tables.c
-    ccittfax_bitio.c
+    cfd.c
+    cfc.c
+    cf_huf.c // tables
+    cf_io.c  // bit I/O
 
 compat/
     libtiff_adapter.c
