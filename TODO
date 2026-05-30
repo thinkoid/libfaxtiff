@@ -2,295 +2,172 @@
 #+AUTHOR: Project Prompt
 #+STARTUP: overview
 
-* Objective
+* libccittfax Refactoring: Replace Buffer Types with char / const char
 
-Refactor libccittfax from a carved-out libtiff codec into a standalone CCITT Group 3 / Group 4 fax library.
+** Objective
 
-The goal is to preserve encoding and decoding behavior while removing assumptions, APIs, data structures, and naming conventions inherited from libtiff. The resulting library should operate on CCITT fax bitstreams and image rows without requiring TIFF container concepts.
+Refactor libccittfax so that all buffer-oriented APIs and data structures use plain C character pointers:
 
-* Requirements
+* Mutable buffers use =char *=
+* Immutable buffers use =const char *=
 
-** 0. Naming convention
+The goal is to eliminate unnecessary use of =unsigned char *= and =const unsigned char *= in public and internal buffer interfaces. These types provide no practical benefit for ordinary byte-buffer transport and storage, while causing needless API pollution and forcing downstream users to insert casts.
 
-ccittfax_encoding and ccittfax_decoding prefixes for functions become cfd and cfc, universally.
+** Design Principle
 
-Code that is common to encoding and decoding is prefixed with cf.
+Distinguish between:
 
-Public API functions OTOH are named verbosely, ccittfax_operation_ or ccitt_operation.
+1. Storage and transport of byte buffers.
+2. Arithmetic performed on byte values.
 
-
-
-** 1. Remove TIFF Object Dependence
-
-Identify and eliminate dependencies on TIFF-specific objects and structures.
-
-Examples include:
+Storage and transport should use:
 
 #+begin_src c
-TIFF *tif;
-tif->tif_dir;
-tif->tif_rawdata;
-TIFFGetField(...);
-TIFFSetField(...);
+char *buf;
+const char *buf;
 #+end_src
 
-Replace these with explicit codec state structures.
-
-Example target architecture:
+Arithmetic should use explicit local casts:
 
 #+begin_src c
-typedef struct ccittfax_decoder ccittfax_decoder;
-typedef struct ccittfax_encoder ccittfax_encoder;
+unsigned char byte = (unsigned char)buf[i];
 #+end_src
 
-Codec state should contain only information required for CCITT fax encoding and decoding.
+In other words:
 
-** 2. Replace TIFF Tag Semantics with Explicit Options
+* =char= is the canonical buffer type.
+* =unsigned char= is used only when performing byte arithmetic, masking, shifting, or table indexing.
 
-Remove dependence on TIFF directory tags and replace them with explicit codec configuration parameters.
+** Required Changes
 
-Examples of TIFF-derived concepts:
+*** Public APIs
 
-- GROUP3OPTIONS
-- GROUP4OPTIONS
-- FILLORDER
-- ROWSPERSTRIP
-- IMAGEWIDTH
-- IMAGELENGTH
-- COMPRESSION_CCITTFAX3
-- COMPRESSION_CCITTFAX4
-- PHOTOMETRIC_MINISWHITE
-
-Replace with explicit codec options such as:
+Convert all buffer parameters:
 
 #+begin_src c
-uint32_t width;
-uint32_t height;
-
-bool is_2d;
-int k;
-
-bool eol_mode;
-bool byte_aligned_eol;
-
-bool black_is_1;
-
-enum bit_order {
-    CCITTFAX_MSB_FIRST,
-    CCITTFAX_LSB_FIRST
-};
+unsigned char *
+const unsigned char *
 #+end_src
 
-Codec behavior should not depend on TIFF metadata structures.
+to:
 
-** 3. Separate Fax Codec from TIFF Container Logic
-
-The core library should understand only:
-
-- CCITT Group 3 bitstreams
-- CCITT Group 4 bitstreams
-- Scanlines
-- Run-length coding
-- Reference lines
-- Huffman tables
-- Bit-level I/O
-
-The core library must not depend on:
-
-- TIFF directories
-- TIFF strips
-- TIFF tiles
-- TIFF tags
-
-Container-specific logic should be moved to:
-
-#+begin_example
-examples/
-tools/
-optional adapter layer
-#+end_example
-
-** 4. Rename TIFF-Flavored Functions
-
-Identify libtiff-derived public and internal symbols and replace them with project-native naming.
+#+begin_src c
+char *
+const char *
+#+end_src
 
 Examples:
 
 #+begin_src c
-TIFFInitCCITTFax3
-TIFFInitCCITTFax4
+int ccitt_encode(
+const char *src,
+size_t len,
+char *dst);
 
-Fax3Decode
-Fax3Encode
-
-TIFFReverseBits
-
-_TIFFmalloc
-_TIFFfree
-
-TIFFErrorExt
-TIFFWarningExt
+int ccitt_decode(
+const char *src,
+size_t len,
+char *dst);
 #+end_src
 
-Potential replacements:
+*** Internal Structures
+
+Convert buffer members that represent stored byte streams:
 
 #+begin_src c
-cfd_init_g3
-cfd_init_g4
-
-cfd_row
-cfc_row
-
-cf_reverse_bits
-
-cf_malloc
-cf_free
-
-cf_error
-cf_warning
+unsigned char *data;
+const unsigned char *data;
 #+end_src
 
-Adopt a consistent namespace throughout the library.
+to:
 
-** 5. Replace TIFF Error and Memory APIs
+#+begin_src c
+char *data;
+const char *data;
+#+end_src
 
-Remove use of libtiff utility functions.
+This applies to:
+
+* input buffers
+* output buffers
+* compressed data streams
+* decoded image data
+* temporary storage buffers
+
+when the field represents a byte buffer rather than a numeric byte value.
+
+*** Internal Arithmetic
+
+Whenever a byte is used in arithmetic, explicitly cast at the point of use.
 
 Examples:
 
 #+begin_src c
-_TIFFmalloc
-_TIFFrealloc
-_TIFFfree
-
-_TIFFmemcpy
-_TIFFmemset
-
-TIFFErrorExtR
-TIFFWarningExtR
+unsigned int byte = (unsigned char)buf[i];
+bit = (byte >> shift) & 1;
 #+end_src
-
-Preferred approach:
-
-- Use standard C runtime functions initially.
-- Optionally introduce user-supplied allocator and logging callbacks later.
-- Avoid unnecessary abstraction unless required.
-
-Example:
 
 #+begin_src c
-malloc()
-realloc()
-free()
-
-memcpy()
-memset()
+table[(unsigned char)buf[i]];
 #+end_src
 
-** 6. Make Bit Ordering Explicit
+Avoid relying on the signedness of =char=.
 
-Review all use of TIFF FillOrder semantics.
+** uint8_t Policy
 
-The standalone codec should expose bit ordering explicitly rather than inheriting TIFF assumptions.
-
-Examples:
+Remove all uses of:
 
 #+begin_src c
-enum cf_bit_order {
-    CCITTFAX_MSB_FIRST,
-    CCITTFAX_LSB_FIRST
-};
+uint8_t
 #+end_src
 
-Ensure encoding and decoding behavior is independent of TIFF metadata.
-
-** 7. Make Scanline Layout Explicit
-
-Avoid deriving image layout from TIFF structures.
-
-The codec API should explicitly receive:
+Replace with:
 
 #+begin_src c
-const unsigned char *src;
-size_t srclen;
-
-unsigned char *dst;
-size_t dstlen;
-
-size_t dst_stride; // is this really necessary??
-
-uint32_t width;  // or just w
-uint32_t height; // or just h
+unsigned char
 #+end_src
 
-All required geometry should be passed directly through the API.
+This project does not require fixed-width integer typedefs for byte storage or byte arithmetic.
 
-** 8. Remove TIFF Strip and Tile Assumptions
+** Do Not Introduce Abstraction Layers
 
-CCITT fax compression is fundamentally stream- and row-oriented.
+Avoid helper functions solely for byte access.
 
-The codec should not assume:
+Preferred:
 
-- TIFF strips
-- TIFF tiles
-- TIFF directory boundaries
+#+begin_src c
+unsigned char byte = (unsigned char)p[i];
+#+end_src
 
-Encoding and decoding should operate on:
+Acceptable when repetition becomes excessive:
 
-- Streams
-- Buffers
-- Individual rows
-- Sequences of rows
+#+begin_src c
+#define BYTE_AT(p, i) ((unsigned char)((p)[i]))
+#+end_src
 
-Any strip-based logic should be moved into compatibility or example layers.
+Do not introduce wrapper functions or additional abstraction layers unless there is a compelling reason.
 
-** 9. Preserve an Optional TIFF Compatibility Layer
+** Portability Assumptions
 
-Do not immediately delete all TIFF-related code.
+Do not add complexity to support platforms with exotic character models.
 
-Instead, isolate it behind a compatibility layer.
+Assume conventional modern C implementations where:
 
-Suggested structure:
+#+begin_src text
+CHAR_BIT == 8
+#+end_src
 
-#+begin_example
-src/
-    cfd.c
-    cfc.c
-    cf_huf.c // tables
-    cf_io.c  // bit I/O
+and where ordinary byte-oriented processing is expected.
 
-compat/
-    libtiff_adapter.c
+Specifically, do not add special handling for uncommon architectures solely to preserve behavior under unusual =char= representations.
 
-examples/
-    tiff2fax.c
-    fax2tiff.c
-#+end_example
+** Expected Result
 
-The codec core should build and function independently of the compatibility layer.
+After completion:
 
-* Refactoring Strategy
-
-Proceed incrementally.
-
-Recommended order:
-
-1. Introduce explicit ccittfax_options structures.
-2. Migrate codec internals to use explicit state.
-3. Replace TIFF utility APIs.
-4. Introduce project-native naming.
-5. Move TIFF-specific code behind adapters.
-6. Remove TIFF directory dependencies.
-7. Verify round-trip correctness after each stage.
-8. Remove obsolete compatibility code only after all tests pass.
-
-* Success Criteria
-
-The refactoring is complete when:
-
-- The core library contains no direct dependency on TIFF data structures.
-- Encoding and decoding operate without a TIFF container.
-- Public APIs expose only CCITT fax concepts.
-- TIFF support, if retained, exists solely as an optional adapter.
-- Existing Group 3 and Group 4 behavior remains unchanged.
-- Round-trip encode/decode tests continue to pass.
+* All buffer APIs use =char *= or =const char *=.
+* All buffer-oriented structures use =char *= or =const char *=.
+* =uint8_t= is eliminated.
+* =unsigned char= remains only where byte arithmetic is performed.
+* Bit operations use explicit local casts.
+* Downstream users no longer need pervasive pointer-sign casts when interacting with libccittfax.
