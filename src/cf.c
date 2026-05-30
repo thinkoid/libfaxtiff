@@ -7,8 +7,8 @@
  *   - context lifecycle (cf_init, cf_free)
  *   - bit-reversal tables and accessor
  *   - diagnostic helper (cf_log)
- *   - row-oriented decode: cfd_begin, cfd_row
- *   - row-oriented encode: cfc_begin, cfc_row, cfc_end, cfc_bytes_written
+ *   - row-oriented decode: cfd_begin, cfd_line
+ *   - row-oriented encode: cfc_begin, cfc_line, cfc_end, cfc_bytes_written
  *   - public buffer-at-a-time interface: cfc(), cfd(), cf_version()
  *
  * The actual encode/decode logic lives in fax3.c.
@@ -112,7 +112,7 @@ cf_ctx_t *cf_init(
         sp->rowpixels = width;
         sp->rowbytes = (ssize_t)((width + 7) / 8);
         sp->mode = mode_flags;
-        sp->fill = _TIFFFax3fillruns;
+        sp->fill = cf_fill_runs;
 
         /* Bit reversal: decoder does its own reversal, so for decode we want
          * the reversed table (MSB2LSB storage → LSB2MSB bit order for the FSM).
@@ -121,7 +121,7 @@ cf_ctx_t *cf_init(
         sp->bitmap = (fill_order == CF_FILL_LSB2MSB) ? NoBitRevTable
                                                      : BitRevTable;
 
-        /* groupoptions: used by Fax3SetupState to decide whether a refline
+        /* groupoptions: used by cfd_setup to decide whether a refline
          * is needed and by is2DEncoding() macro. */
         switch(variant) {
         case CF_G3_2D:
@@ -138,7 +138,7 @@ cf_ctx_t *cf_init(
                 break;
         }
 
-        if(0 == Fax3SetupState(sp)) {
+        if(0 == cfd_setup(sp)) {
                 free(sp);
                 return 0;
         }
@@ -172,10 +172,10 @@ int cfd_begin(cf_ctx_t *sp, const uint8_t *src, size_t srclen)
         sp->eolReachedCount = 0;
         sp->unexpectedReachedCount = 0;
 
-        return Fax3PreDecode(sp, 0);
+        return cfd_pre(sp, 0);
 }
 
-int cfd_row(cf_ctx_t *sp, uint8_t *dst, size_t dstlen)
+int cfd_line(cf_ctx_t *sp, uint8_t *dst, size_t dstlen)
 {
         assert(sp);
         if(sp->rawcc <= 0)
@@ -184,16 +184,16 @@ int cfd_row(cf_ctx_t *sp, uint8_t *dst, size_t dstlen)
         int ret;
         switch(sp->variant) {
         case CF_G3_2D:
-                ret = Fax3Decode2D(sp, dst, (ssize_t)dstlen, 0);
+                ret = cfd_line_2d(sp, dst, (ssize_t)dstlen, 0);
                 break;
         case CF_G4:
-                ret = Fax4Decode(sp, dst, (ssize_t)dstlen, 0);
+                ret = cfd_line_g4(sp, dst, (ssize_t)dstlen, 0);
                 break;
         default: /* CF_G3_1D */
-                ret = Fax3Decode1D(sp, dst, (ssize_t)dstlen, 0);
+                ret = cfd_line_1d(sp, dst, (ssize_t)dstlen, 0);
                 break;
         }
-        /* sp->line is incremented by the Fax3Decode* / Fax4Decode functions
+        /* sp->line is incremented by the cfd_line_* / cfd_line_g4 functions
          * themselves, once per decoded row. */
         return ret;
 }
@@ -210,20 +210,20 @@ int cfc_begin(cf_ctx_t *sp, uint8_t *dst, size_t dstlen)
         sp->enc_buf_start = dst;
         sp->enc_buf_len = dstlen;
 
-        return Fax3PreEncode(sp, 0);
+        return cfc_pre(sp, 0);
 }
 
-int cfc_row(cf_ctx_t *sp, const uint8_t *src, size_t srclen)
+int cfc_line(cf_ctx_t *sp, const uint8_t *src, size_t srclen)
 {
         assert(sp);
         int ret;
         switch(sp->variant) {
         case CF_G4:
-                ret = Fax4Encode(
+                ret = cfc_line_g4(
                     sp, (uint8_t *)(uintptr_t)src, (ssize_t)srclen, 0);
                 break;
         default:
-                ret = Fax3Encode(
+                ret = cfc_line_g3(
                     sp, (uint8_t *)(uintptr_t)src, (ssize_t)srclen, 0);
                 break;
         }
@@ -237,10 +237,10 @@ int cfc_end(cf_ctx_t *sp)
         int ret;
         switch(sp->variant) {
         case CF_G4:
-                ret = Fax4PostEncode(sp);
+                ret = cfc_post_g4(sp);
                 break;
         default:
-                ret = Fax3PostEncode(sp);
+                ret = cfc_post_g3(sp);
                 break;
         }
         return ret;
@@ -395,9 +395,9 @@ ccittfax_encode(const char *src, const struct ccittfax_params_t *params)
 
         for(r = 0; r < params->rows; r++) {
                 const uint8_t *row = (const uint8_t *)src + (size_t)r * rb;
-                if(cfc_row(ctx, row, rb) != 1) {
+                if(cfc_line(ctx, row, rb) != 1) {
                         fprintf(stderr,
-                            "ccittfax_encode: cfc_row failed at row %d\n", r);
+                            "ccittfax_encode: cfc_line failed at row %d\n", r);
                         goto err;
                 }
         }
@@ -462,7 +462,7 @@ ccittfax_decode(const char *src, size_t srclen,
 
         for(r = 0; r < params->rows; r++) {
                 uint8_t *row = (uint8_t *)out->buf + (size_t)r * rb;
-                int rc = cfd_row(ctx, row, rb);
+                int rc = cfd_line(ctx, row, rb);
                 if(rc < 0) {
                         fprintf(stderr,
                             "ccittfax_decode: decode error at row %d\n", r);

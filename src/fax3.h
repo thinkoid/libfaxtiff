@@ -50,14 +50,14 @@
 #define FILLORDER_LSB2MSB 2
 
 /*
- * TIFFroundup_32 / TIFFSafeMultiply: used in Fax3SetupState for run-array
+ * cf_roundup_32 / cf_safe_multiply: used in Fax3SetupState for run-array
  * allocation.  Reproduced verbatim from tiffiop.h.
  */
-#define TIFFhowmany_32(x, y) \
+#define cf_howmany_32(x, y) \
         (((uint32_t)(x) + (uint32_t)(y) - 1U) / (uint32_t)(y))
-#define TIFFroundup_32(x, y) (TIFFhowmany_32(x, y) * (y))
+#define cf_roundup_32(x, y) (cf_howmany_32(x, y) * (y))
 
-#define TIFFSafeMultiply(t, v, m)                                    \
+#define cf_safe_multiply(t, v, m)                                    \
         ((((t)(m) != (t)0) && (((t)(((v) * (m)) / (m))) == (t)(v))) \
              ? (t)((v) * (m))                                        \
              : (t)0)
@@ -90,7 +90,7 @@
  * data in the run array as needed (e.g. to append zero runs to bring
  * the count up to a nice multiple).
  */
-typedef void (*TIFFFaxFillFunc)(
+typedef void (*cf_fill_fn_t)(
     unsigned char *, uint32_t *, uint32_t *, uint32_t);
 
 /*
@@ -100,7 +100,7 @@ typedef void (*TIFFFaxFillFunc)(
 extern "C" {
 #endif
 extern void
-_TIFFFax3fillruns(unsigned char *, uint32_t *, uint32_t *, uint32_t);
+cf_fill_runs(unsigned char *, uint32_t *, uint32_t *, uint32_t);
 #if defined(__cplusplus)
 }
 #endif
@@ -130,11 +130,11 @@ typedef struct {             /* state table entry */
         uint32_t
             Param; /* unsigned 32-bit run length in bits (holds on 16 bit
                       actually, but cannot be changed. See above warning) */
-} TIFFFaxTabEnt;
+} cf_tab_ent_t;
 
-extern const TIFFFaxTabEnt TIFFFaxMainTable[];
-extern const TIFFFaxTabEnt TIFFFaxWhiteTable[];
-extern const TIFFFaxTabEnt TIFFFaxBlackTable[];
+extern const cf_tab_ent_t cf_main_table[];
+extern const cf_tab_ent_t cf_white_table[];
+extern const cf_tab_ent_t cf_black_table[];
 
 /*
  * The following macros define the majority of the G3/G4 decoder
@@ -386,7 +386,7 @@ static const char *StateNames[] = {
         do {                                                                   \
                 for(;;) {                                                      \
                         for(;;) {                                              \
-                                LOOKUP16(12, TIFFFaxWhiteTable, eof1d);        \
+                                LOOKUP16(12, cf_white_table, eof1d);        \
                                 switch(TabEnt->State) {                        \
                                 case S_EOL:                                    \
                                         EOLcnt = 1;                            \
@@ -408,7 +408,7 @@ static const char *StateNames[] = {
                         if(a0 >= lastx)                                        \
                                 goto done1d;                                   \
                         for(;;) {                                              \
-                                LOOKUP16(13, TIFFFaxBlackTable, eof1d);        \
+                                LOOKUP16(13, cf_black_table, eof1d);        \
                                 switch(TabEnt->State) {                        \
                                 case S_EOL:                                    \
                                         EOLcnt = 1;                            \
@@ -473,7 +473,7 @@ static const char *StateNames[] = {
                                     (unsigned)sp->line);                       \
                                 return (-1);                                   \
                         }                                                      \
-                        LOOKUP8(7, TIFFFaxMainTable, eof2d);                   \
+                        LOOKUP8(7, cf_main_table, eof2d);                   \
                         switch(TabEnt->State) {                                \
                         case S_Pass:                                           \
                                 CHECK_b1;                                      \
@@ -493,7 +493,7 @@ static const char *StateNames[] = {
                                 if((pa - thisrun) & 1) {                       \
                                         for(;;) { /* black first */            \
                                                 LOOKUP16(                      \
-                                                    13, TIFFFaxBlackTable,     \
+                                                    13, cf_black_table,     \
                                                     eof2d);                    \
                                                 switch(TabEnt->State) {        \
                                                 case S_TermB:                  \
@@ -513,7 +513,7 @@ static const char *StateNames[] = {
                                 doneWhite2da:;                                 \
                                         for(;;) { /* then white */             \
                                                 LOOKUP16(                      \
-                                                    12, TIFFFaxWhiteTable,     \
+                                                    12, cf_white_table,     \
                                                     eof2d);                    \
                                                 switch(TabEnt->State) {        \
                                                 case S_TermW:                  \
@@ -534,7 +534,7 @@ static const char *StateNames[] = {
                                 } else {                                       \
                                         for(;;) { /* white first */            \
                                                 LOOKUP16(                      \
-                                                    12, TIFFFaxWhiteTable,     \
+                                                    12, cf_white_table,     \
                                                     eof2d);                    \
                                                 switch(TabEnt->State) {        \
                                                 case S_TermW:                  \
@@ -554,7 +554,7 @@ static const char *StateNames[] = {
                                 doneWhite2db:;                                 \
                                         for(;;) { /* then black */             \
                                                 LOOKUP16(                      \
-                                                    13, TIFFFaxBlackTable,     \
+                                                    13, cf_black_table,     \
                                                     eof2d);                    \
                                                 switch(TabEnt->State) {        \
                                                 case S_TermB:                  \

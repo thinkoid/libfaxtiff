@@ -75,7 +75,7 @@
         int EOLcnt;                /* # EOL codes recognized */                \
         const unsigned char *bitmap =                                          \
             sp->bitmap; /* input data bit reverser */                          \
-        const TIFFFaxTabEnt *TabEnt
+        const cf_tab_ent_t *TabEnt
 
 #define DECLARE_STATE_2D(mod)                                                  \
         DECLARE_STATE(mod);                                                    \
@@ -108,7 +108,7 @@
 /*
  * Setup state for decoding a strip.
  */
-int Fax3PreDecode(cf_ctx_t *sp, uint16_t s)
+int cfd_pre(cf_ctx_t *sp, uint16_t s)
 {
 
         (void)s;
@@ -135,7 +135,7 @@ int Fax3PreDecode(cf_ctx_t *sp, uint16_t s)
  * overriding the definitions used by the decoder.
  */
 
-static void Fax3Unexpected(const char *module, uint32_t line, uint32_t a0)
+static void cfd_unexpected(const char *module, uint32_t line, uint32_t a0)
 {
         cf_log(
             CF_LOG_ERROR, module,
@@ -143,11 +143,11 @@ static void Fax3Unexpected(const char *module, uint32_t line, uint32_t a0)
 }
 #define unexpected(table, a0)                                                  \
         do {                                                                   \
-                Fax3Unexpected(module, sp->line, a0);                          \
+                cfd_unexpected(module, sp->line, a0);                          \
                 ++sp->unexpectedReachedCount;                                  \
         } while(0)
 
-static void Fax3Extension(const char *module, uint32_t line, uint32_t a0)
+static void cfd_extension(const char *module, uint32_t line, uint32_t a0)
 {
         cf_log(
             CF_LOG_ERROR, module,
@@ -155,10 +155,10 @@ static void Fax3Extension(const char *module, uint32_t line, uint32_t a0)
             ")",
             line, a0);
 }
-#define extension(a0) Fax3Extension(module, sp->line, a0)
+#define extension(a0) cfd_extension(module, sp->line, a0)
 
 static void
-Fax3BadLength(const char *module, uint32_t line, uint32_t a0, uint32_t lastx)
+cfd_bad_length(const char *module, uint32_t line, uint32_t a0, uint32_t lastx)
 {
         cf_log(
             CF_LOG_WARNING, module,
@@ -168,11 +168,11 @@ Fax3BadLength(const char *module, uint32_t line, uint32_t a0, uint32_t lastx)
 }
 #define badlength(a0, lastx)                                                   \
         do {                                                                   \
-                Fax3BadLength(module, sp->line, a0, lastx);                    \
+                cfd_bad_length(module, sp->line, a0, lastx);                    \
                 ++sp->eolReachedCount;                                         \
         } while(0)
 
-static void Fax3PrematureEOF(const char *module, uint32_t line, uint32_t a0)
+static void cfd_premature_eof(const char *module, uint32_t line, uint32_t a0)
 {
         cf_log(
             CF_LOG_WARNING, module,
@@ -180,11 +180,11 @@ static void Fax3PrematureEOF(const char *module, uint32_t line, uint32_t a0)
 }
 #define prematureEOF(a0)                                                       \
         do {                                                                   \
-                Fax3PrematureEOF(module, sp->line, a0);                        \
+                cfd_premature_eof(module, sp->line, a0);                        \
                 ++sp->eofReachedCount;                                         \
         } while(0)
 
-static void Fax3TryG3WithoutEOL(const char *module, uint32_t line, uint32_t a0)
+static void cfd_try_g3_no_eol(const char *module, uint32_t line, uint32_t a0)
 {
         cf_log(
             CF_LOG_WARNING, module,
@@ -192,7 +192,7 @@ static void Fax3TryG3WithoutEOL(const char *module, uint32_t line, uint32_t a0)
             "); please check result",
             line, a0);
 }
-#define tryG3WithoutEOL(a0) Fax3TryG3WithoutEOL(module, sp->line, a0)
+#define tryG3WithoutEOL(a0) cfd_try_g3_no_eol(module, sp->line, a0)
 
 #define Nop
 
@@ -231,9 +231,9 @@ static int CheckReachedCounters(cf_ctx_t *sp, const char *module)
  * @param s number of planes (ignored)
  * @returns 1 for success, -1 in case of error
  */
-int Fax3Decode1D(cf_ctx_t *sp, uint8_t *buf, ssize_t occ, uint16_t s)
+int cfd_line_1d(cf_ctx_t *sp, uint8_t *buf, ssize_t occ, uint16_t s)
 {
-        DECLARE_STATE("Fax3Decode1D");
+        DECLARE_STATE("cfd_line_1d");
         (void)s;
         if(occ % sp->rowbytes) {
                 cf_log(
@@ -285,9 +285,9 @@ RETRY_WITHOUT_EOL_1D:
 /*
  * Decode the requested amount of G3 2D-encoded data.
  */
-int Fax3Decode2D(cf_ctx_t *sp, uint8_t *buf, ssize_t occ, uint16_t s)
+int cfd_line_2d(cf_ctx_t *sp, uint8_t *buf, ssize_t occ, uint16_t s)
 {
-        DECLARE_STATE_2D("Fax3Decode2D");
+        DECLARE_STATE_2D("cfd_line_2d");
         int is1D; /* current line is 1d/2d-encoded */
         (void)s;
         if(occ % sp->rowbytes) {
@@ -344,7 +344,7 @@ RETRY_WITHOUT_EOL_2D:
         UNCACHE_STATE();
         return (1);
 }
-/* SWAP is also used by Fax4Decode below; #undef SWAP follows that function */
+/* SWAP is also used by cfd_line_g4 below; #undef SWAP follows that function */
 
 #define FILL(n, cp)                                                            \
         for(int32_t ifill = 0; ifill < (n); ++ifill) {                         \
@@ -362,7 +362,7 @@ RETRY_WITHOUT_EOL_2D:
  * Bit-fill a row according to the white/black
  * runs generated during G3/G4 decoding.
  */
-void _TIFFFax3fillruns(
+void cf_fill_runs(
     unsigned char *buf, uint32_t *runs, uint32_t *erun, uint32_t lastx)
 {
         static const unsigned char _fillmasks[] = {0x00, 0x80, 0xc0, 0xe0, 0xf0,
@@ -474,9 +474,9 @@ void _TIFFFax3fillruns(
  * or not decoding or encoding is being done and whether
  * 1D- or 2D-encoded data is involved.
  */
-int Fax3SetupState(cf_ctx_t *sp)
+int cfd_setup(cf_ctx_t *sp)
 {
-        static const char module[] = "Fax3SetupState";
+        static const char module[] = "cfd_setup";
         int needsRefLine;
         ssize_t rowbytes = sp->rowbytes;
         uint32_t rowpixels = sp->rowpixels;
@@ -487,11 +487,11 @@ int Fax3SetupState(cf_ctx_t *sp)
         free(sp->runs);
         sp->runs = NULL;
 
-        sp->nruns = TIFFroundup_32(rowpixels + 1, 32);
+        sp->nruns = cf_roundup_32(rowpixels + 1, 32);
         if(needsRefLine)
-                sp->nruns = TIFFSafeMultiply(uint32_t, sp->nruns, 2);
+                sp->nruns = cf_safe_multiply(uint32_t, sp->nruns, 2);
 
-        if(sp->nruns == 0 || TIFFSafeMultiply(uint32_t, sp->nruns, 2) == 0) {
+        if(sp->nruns == 0 || cf_safe_multiply(uint32_t, sp->nruns, 2) == 0) {
                 cf_log(
                     CF_LOG_ERROR, module,
                     "Row pixel count overflow (rowpixels %u)",
@@ -499,7 +499,7 @@ int Fax3SetupState(cf_ctx_t *sp)
                 return 0;
         }
         sp->runs = (uint32_t *)calloc(
-            TIFFSafeMultiply(uint32_t, sp->nruns, 2), sizeof(uint32_t));
+            cf_safe_multiply(uint32_t, sp->nruns, 2), sizeof(uint32_t));
         if(sp->runs == NULL) {
                 cf_log(CF_LOG_ERROR, module, "Out of memory for run arrays");
                 return 0;
@@ -526,7 +526,7 @@ int Fax3SetupState(cf_ctx_t *sp)
  * CCITT Group 3 FAX Encoding.
  */
 
-#define Fax3FlushBits(sp_arg, sp2)                                             \
+#define cfc_flush_bits(sp_arg, sp2)                                             \
         {                                                                      \
                 if((sp_arg)->rawcc <= 0)                                       \
                         return 0; /* output buffer full */                     \
@@ -564,7 +564,7 @@ static const int _msbmask[9] = {0x00, 0x01, 0x03, 0x07, 0x0f,
  * the output stream.  Values are
  * assumed to be at most 16 bits.
  */
-static int Fax3PutBits(cf_ctx_t *sp, unsigned int bits, unsigned int length)
+static int cfc_put_bits(cf_ctx_t *sp, unsigned int bits, unsigned int length)
 {
         unsigned int bit = sp->bit;
         int data = sp->data;
@@ -579,10 +579,10 @@ static int Fax3PutBits(cf_ctx_t *sp, unsigned int bits, unsigned int length)
 /*
  * Write a code to the output stream.
  */
-#define putcode(sp_arg, te) Fax3PutBits(sp_arg, (te)->code, (te)->length)
+#define putcode(sp_arg, te) cfc_put_bits(sp_arg, (te)->code, (te)->length)
 
 #ifdef FAX3_DEBUG
-#define DEBUG_COLOR(w) (tab == TIFFFaxWhiteCodes ? w "W" : w "B")
+#define DEBUG_COLOR(w) (tab == cf_white_codes ? w "W" : w "B")
 #define DEBUG_PRINT(what, len)                                                 \
         {                                                                      \
                 int t;                                                         \
@@ -647,7 +647,7 @@ static int putspan(cf_ctx_t *sp, int32_t span, const tableentry *tab)
  * here.  We also handle writing the tag bit for the next
  * scanline when doing 2d encoding.
  */
-static int Fax3PutEOL(cf_ctx_t *sp)
+static int cfc_put_eol(cf_ctx_t *sp)
 {
         unsigned int bit = sp->bit;
         int data = sp->data;
@@ -686,7 +686,7 @@ static int Fax3PutEOL(cf_ctx_t *sp)
 /*
  * Reset encoding state at the start of a strip.
  */
-int Fax3PreEncode(cf_ctx_t *sp, uint16_t s)
+int cfc_pre(cf_ctx_t *sp, uint16_t s)
 {
 
         (void)s;
@@ -895,20 +895,20 @@ static inline int32_t find1span(unsigned char *bp, int32_t bs, int32_t be)
  * a sequence of all-white or all-black spans
  * of pixels encoded with Huffman codes.
  */
-static int Fax3Encode1DRow(cf_ctx_t *sp, unsigned char *bp, uint32_t bits)
+static int cfc_line_1d(cf_ctx_t *sp, unsigned char *bp, uint32_t bits)
 {
         int32_t span;
         uint32_t bs = 0;
 
         for(;;) {
                 span = find0span(bp, bs, bits); /* white span */
-                if(!putspan(sp, span, TIFFFaxWhiteCodes))
+                if(!putspan(sp, span, cf_white_codes))
                         return 0;
                 bs += span;
                 if(bs >= bits)
                         break;
                 span = find1span(bp, bs, bits); /* black span */
-                if(!putspan(sp, span, TIFFFaxBlackCodes))
+                if(!putspan(sp, span, cf_black_codes))
                         return 0;
                 bs += span;
                 if(bs >= bits)
@@ -933,7 +933,7 @@ static const tableentry vcodes[7] = {
  * 2d-encode a row of pixels.  Consult the CCITT
  * documentation for the algorithm.
  */
-static int Fax3Encode2DRow(
+static int cfc_line_2d(
     cf_ctx_t *sp, unsigned char *bp, unsigned char *rp, uint32_t bits)
 {
 #define PIXEL(buf, ix) ((((buf)[(ix) >> 3]) >> (7 - ((ix) & 7))) & 1)
@@ -961,17 +961,17 @@ static int Fax3Encode2DRow(
                                         return 0;
                                 if(a0 + a1 == 0 || PIXEL(bp, a0) == 0) {
                                         if(!putspan(
-                                               sp, a1 - a0, TIFFFaxWhiteCodes))
+                                               sp, a1 - a0, cf_white_codes))
                                                 return 0;
                                         if(!putspan(
-                                               sp, a2 - a1, TIFFFaxBlackCodes))
+                                               sp, a2 - a1, cf_black_codes))
                                                 return 0;
                                 } else {
                                         if(!putspan(
-                                               sp, a1 - a0, TIFFFaxBlackCodes))
+                                               sp, a1 - a0, cf_black_codes))
                                                 return 0;
                                         if(!putspan(
-                                               sp, a2 - a1, TIFFFaxWhiteCodes))
+                                               sp, a2 - a1, cf_white_codes))
                                                 return 0;
                                 }
                                 a0 = a2;
@@ -998,9 +998,9 @@ static int Fax3Encode2DRow(
 /*
  * Encode a buffer of pixels.
  */
-int Fax3Encode(cf_ctx_t *sp, uint8_t *bp, ssize_t cc, uint16_t s)
+int cfc_line_g3(cf_ctx_t *sp, uint8_t *bp, ssize_t cc, uint16_t s)
 {
-        static const char module[] = "Fax3Encode";
+        static const char module[] = "cfc_line_g3";
         (void)s;
         if(cc % sp->rowbytes) {
                 cf_log(
@@ -1010,16 +1010,16 @@ int Fax3Encode(cf_ctx_t *sp, uint8_t *bp, ssize_t cc, uint16_t s)
         }
         while(cc > 0) {
                 if((sp->mode & CF_MODE_NOEOL) == 0) {
-                        if(!Fax3PutEOL(sp))
+                        if(!cfc_put_eol(sp))
                                 return 0;
                 }
                 if((sp->groupoptions & GROUP3OPT_2DENCODING)) {
                         if(sp->tag == G3_1D) {
-                                if(!Fax3Encode1DRow(sp, bp, sp->rowpixels))
+                                if(!cfc_line_1d(sp, bp, sp->rowpixels))
                                         return (0);
                                 sp->tag = G3_2D;
                         } else {
-                                if(!Fax3Encode2DRow(
+                                if(!cfc_line_2d(
                                        sp, bp, sp->refline, sp->rowpixels))
                                         return (0);
                                 sp->k--;
@@ -1030,7 +1030,7 @@ int Fax3Encode(cf_ctx_t *sp, uint8_t *bp, ssize_t cc, uint16_t s)
                         } else
                                 memcpy(sp->refline, bp, sp->rowbytes);
                 } else {
-                        if(!Fax3Encode1DRow(sp, bp, sp->rowpixels))
+                        if(!cfc_line_1d(sp, bp, sp->rowpixels))
                                 return (0);
                 }
                 bp += sp->rowbytes;
@@ -1039,11 +1039,11 @@ int Fax3Encode(cf_ctx_t *sp, uint8_t *bp, ssize_t cc, uint16_t s)
         return (1);
 }
 
-int Fax3PostEncode(cf_ctx_t *sp)
+int cfc_post_g3(cf_ctx_t *sp)
 {
 
         if(sp->bit != 8)
-                Fax3FlushBits(sp, sp);
+                cfc_flush_bits(sp, sp);
         return (1);
 }
 
@@ -1052,9 +1052,9 @@ int Fax3PostEncode(cf_ctx_t *sp)
 /* Group 4 (T.6) decoder                                               */
 /* ------------------------------------------------------------------ */
 
-int Fax4Decode(cf_ctx_t *sp, uint8_t *buf, ssize_t occ, uint16_t s)
+int cfd_line_g4(cf_ctx_t *sp, uint8_t *buf, ssize_t occ, uint16_t s)
 {
-        DECLARE_STATE_2D("Fax4Decode");
+        DECLARE_STATE_2D("cfd_line_g4");
         (void)s;
         if(occ % sp->rowbytes) {
                 cf_log(
@@ -1099,9 +1099,9 @@ int Fax4Decode(cf_ctx_t *sp, uint8_t *buf, ssize_t occ, uint16_t s)
 /* Group 4 (T.6) encoder                                               */
 /* ------------------------------------------------------------------ */
 
-int Fax4Encode(cf_ctx_t *sp, uint8_t *bp, ssize_t cc, uint16_t s)
+int cfc_line_g4(cf_ctx_t *sp, uint8_t *bp, ssize_t cc, uint16_t s)
 {
-        static const char module[] = "Fax4Encode";
+        static const char module[] = "cfc_line_g4";
         (void)s;
         if(cc % sp->rowbytes) {
                 cf_log(
@@ -1110,7 +1110,7 @@ int Fax4Encode(cf_ctx_t *sp, uint8_t *bp, ssize_t cc, uint16_t s)
                 return 0;
         }
         while(cc > 0) {
-                if(!Fax3Encode2DRow(sp, bp, sp->refline, sp->rowpixels))
+                if(!cfc_line_2d(sp, bp, sp->refline, sp->rowpixels))
                         return 0;
                 memcpy(sp->refline, bp, sp->rowbytes);
                 bp += sp->rowbytes;
@@ -1119,15 +1119,15 @@ int Fax4Encode(cf_ctx_t *sp, uint8_t *bp, ssize_t cc, uint16_t s)
         return 1;
 }
 
-int Fax4PostEncode(cf_ctx_t *sp)
+int cfc_post_g4(cf_ctx_t *sp)
 {
         if(sp->mode & CF_MODE_NOEOFB)
                 return 1;
         /* terminate strip with EOFB (two EOL codes) */
-        Fax3PutBits(sp, EOL, 12);
-        Fax3PutBits(sp, EOL, 12);
+        cfc_put_bits(sp, EOL, 12);
+        cfc_put_bits(sp, EOL, 12);
         if(sp->bit != 8)
-                Fax3FlushBits(sp, sp);
+                cfc_flush_bits(sp, sp);
         return 1;
 }
 

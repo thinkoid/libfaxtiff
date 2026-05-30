@@ -21,7 +21,7 @@
 
 #include <ccittfax/ccittfax.h>
 
-#include "fax3.h" /* ssize_t, TIFFFaxFillFunc, TIFFFaxTabEnt */
+#include "fax3.h" /* ssize_t, cf_fill_fn_t, cf_tab_ent_t */
 
 /* ------------------------------------------------------------------ */
 /* Public-API aliases                                                  */
@@ -95,7 +95,7 @@ typedef struct cf_ctx_s {
         int eofReachedCount;
         int eolReachedCount;
         int unexpectedReachedCount;
-        TIFFFaxFillFunc fill; /* run-to-bitmap fill function              */
+        cf_fill_fn_t fill; /* run-to-bitmap fill function              */
         uint32_t *runs;       /* run-length array (alloc'd at setup)      */
         uint32_t nruns;       /* allocated entries per half               */
         uint32_t *refruns;    /* reference line runs                      */
@@ -156,7 +156,7 @@ const unsigned char *cf_bit_rev_table(int reversed);
 
 /*
  * Prepare context for decoding a new strip/page.
- * Must be called once before the first cfd_row() of each strip.
+ * Must be called once before the first cfd_line() of each strip.
  * src/srclen: compressed input buffer for the entire strip.
  * Returns 0 on error.
  */
@@ -168,7 +168,7 @@ int cfd_begin(cf_ctx_t *ctx, const uint8_t *src, size_t srclen);
  * Returns  0 at end of input (clean stop).
  * Returns -1 on decoding error.
  */
-int cfd_row(cf_ctx_t *ctx, uint8_t *dst, size_t dstlen);
+int cfd_line(cf_ctx_t *ctx, uint8_t *dst, size_t dstlen);
 
 /* ------------------------------------------------------------------ */
 /* Row-oriented encode API                                             */
@@ -176,7 +176,7 @@ int cfd_row(cf_ctx_t *ctx, uint8_t *dst, size_t dstlen);
 
 /*
  * Prepare context for encoding a new strip/page.
- * Must be called once before the first cfc_row().
+ * Must be called once before the first cfc_line().
  * dst/dstlen: output buffer for the entire strip.
  * A safe upper bound for dstlen is 2 * ceil(width/8) * nrows bytes.
  * Returns 0 on error.
@@ -187,7 +187,7 @@ int cfc_begin(cf_ctx_t *ctx, uint8_t *dst, size_t dstlen);
  * Encode one row from src (ceil(width/8) bytes of 1bpp packed pixels).
  * Returns 1 on success, 0 on output buffer overflow, -1 on error.
  */
-int cfc_row(cf_ctx_t *ctx, const uint8_t *src, size_t srclen);
+int cfc_line(cf_ctx_t *ctx, const uint8_t *src, size_t srclen);
 
 /*
  * Finalise encoding (flush RTC / trailing bits).
@@ -203,15 +203,15 @@ size_t cfc_bytes_written(const cf_ctx_t *ctx);
 /* Cross-TU declarations: legacy core entry points in fax3.c          */
 /* ------------------------------------------------------------------ */
 
-int Fax3SetupState(cf_ctx_t *sp);
-int Fax3PreDecode(cf_ctx_t *sp, uint16_t s);
-int Fax3Decode1D(cf_ctx_t *sp, uint8_t *buf, ssize_t occ, uint16_t s);
-int Fax3Decode2D(cf_ctx_t *sp, uint8_t *buf, ssize_t occ, uint16_t s);
-int Fax4Decode(cf_ctx_t *sp, uint8_t *buf, ssize_t occ, uint16_t s);
-int Fax3PreEncode(cf_ctx_t *sp, uint16_t s);
-int Fax3Encode(cf_ctx_t *sp, uint8_t *bp, ssize_t cc, uint16_t s);
-int Fax3PostEncode(cf_ctx_t *sp);
-int Fax4Encode(cf_ctx_t *sp, uint8_t *bp, ssize_t cc, uint16_t s);
-int Fax4PostEncode(cf_ctx_t *sp);
+int cfd_setup(cf_ctx_t *sp);
+int cfd_pre(cf_ctx_t *sp, uint16_t s);
+int cfd_line_1d(cf_ctx_t *sp, uint8_t *buf, ssize_t occ, uint16_t s);
+int cfd_line_2d(cf_ctx_t *sp, uint8_t *buf, ssize_t occ, uint16_t s);
+int cfd_line_g4(cf_ctx_t *sp, uint8_t *buf, ssize_t occ, uint16_t s);
+int cfc_pre(cf_ctx_t *sp, uint16_t s);
+int cfc_line_g3(cf_ctx_t *sp, uint8_t *bp, ssize_t cc, uint16_t s);
+int cfc_post_g3(cf_ctx_t *sp);
+int cfc_line_g4(cf_ctx_t *sp, uint8_t *bp, ssize_t cc, uint16_t s);
+int cfc_post_g4(cf_ctx_t *sp);
 
 #endif /* CF_H */
