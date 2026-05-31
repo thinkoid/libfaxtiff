@@ -91,7 +91,7 @@
  * the count up to a nice multiple).
  */
 typedef void (*cf_fill_fn_t)(
-    unsigned char *, uint32_t *, uint32_t *, uint32_t);
+    char *, uint32_t *, uint32_t *, uint32_t);
 
 /*
  * The default run filler; made external for other decoders.
@@ -100,7 +100,7 @@ typedef void (*cf_fill_fn_t)(
 extern "C" {
 #endif
 extern void
-cf_fill_runs(unsigned char *, uint32_t *, uint32_t *, uint32_t);
+cf_fill_runs(char *, uint32_t *, uint32_t *, uint32_t);
 #if defined(__cplusplus)
 }
 #endif

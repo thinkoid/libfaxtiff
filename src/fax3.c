@@ -101,8 +101,8 @@
                 sp->bit = BitsAvail;                                           \
                 sp->data = BitAcc;                                             \
                 sp->EOLcnt = EOLcnt;                                           \
-                sp->rawcc -= (ssize_t)((uint8_t *)cp - sp->rawcp);            \
-                sp->rawcp = (uint8_t *)cp;                                     \
+                sp->rawcc -= (ssize_t)(cp - (unsigned char *)sp->rawcp);       \
+                sp->rawcp = (char *)cp;                                        \
         } while(0)
 
 /*
@@ -231,7 +231,7 @@ static int CheckReachedCounters(cf_ctx_t *sp, const char *module)
  * @param s number of planes (ignored)
  * @returns 1 for success, -1 in case of error
  */
-int cfd_line_1d(cf_ctx_t *sp, uint8_t *buf, ssize_t occ, uint16_t s)
+int cfd_line_1d(cf_ctx_t *sp, char *buf, ssize_t occ, uint16_t s)
 {
         DECLARE_STATE("cfd_line_1d");
         (void)s;
@@ -285,7 +285,7 @@ RETRY_WITHOUT_EOL_1D:
 /*
  * Decode the requested amount of G3 2D-encoded data.
  */
-int cfd_line_2d(cf_ctx_t *sp, uint8_t *buf, ssize_t occ, uint16_t s)
+int cfd_line_2d(cf_ctx_t *sp, char *buf, ssize_t occ, uint16_t s)
 {
         DECLARE_STATE_2D("cfd_line_2d");
         int is1D; /* current line is 1d/2d-encoded */
@@ -363,11 +363,11 @@ RETRY_WITHOUT_EOL_2D:
  * runs generated during G3/G4 decoding.
  */
 void cf_fill_runs(
-    unsigned char *buf, uint32_t *runs, uint32_t *erun, uint32_t lastx)
+    char *buf, uint32_t *runs, uint32_t *erun, uint32_t lastx)
 {
         static const unsigned char _fillmasks[] = {0x00, 0x80, 0xc0, 0xe0, 0xf0,
                                                    0xf8, 0xfc, 0xfe, 0xff};
-        unsigned char *cp;
+        char *cp;
         uint32_t x, bx, run;
         int32_t n, nw;
         int64_t *lp;
@@ -405,7 +405,7 @@ void cf_fill_runs(
                                                 do {
                                                         *lp++ = 0L;
                                                 } while(--nw);
-                                                cp = (unsigned char *)lp;
+                                                cp = (char *)lp;
                                         }
                                         ZERO(n, cp);
                                         run &= 7;
@@ -445,7 +445,7 @@ void cf_fill_runs(
                                                 do {
                                                         *lp++ = -1L;
                                                 } while(--nw);
-                                                cp = (unsigned char *)lp;
+                                                cp = (char *)lp;
                                         }
                                         FILL(n, cp);
                                         run &= 7;
@@ -509,7 +509,7 @@ int cfd_setup(cf_ctx_t *sp)
 
         if(needsRefLine) {
                 free(sp->refline);
-                sp->refline = (unsigned char *)malloc(rowbytes);
+                sp->refline = (char *)malloc(rowbytes);
                 if(sp->refline == NULL) {
                         cf_log(
                             CF_LOG_ERROR, module,
@@ -530,7 +530,7 @@ int cfd_setup(cf_ctx_t *sp)
         {                                                                      \
                 if((sp_arg)->rawcc <= 0)                                       \
                         return 0; /* output buffer full */                     \
-                *(sp_arg)->rawcp++ = (uint8_t)(sp2)->data;                     \
+                *(sp_arg)->rawcp++ = (unsigned char)(sp2)->data;               \
                 (sp_arg)->rawcc--;                                             \
                 (sp2)->data = 0, (sp2)->bit = 8;                               \
         }
@@ -538,7 +538,7 @@ int cfd_setup(cf_ctx_t *sp)
         {                                                                      \
                 if((sp_arg)->rawcc <= 0)                                       \
                         return 0; /* output buffer full */                     \
-                *(sp_arg)->rawcp++ = (uint8_t)data;                            \
+                *(sp_arg)->rawcp++ = (unsigned char)data;                      \
                 (sp_arg)->rawcc--;                                             \
                 data = 0, bit = 8;                                             \
         }
@@ -752,7 +752,7 @@ static const unsigned char oneruns[256] = {
  * table.  The ``base'' of the bit string is supplied
  * along with the start+end bit indices.
  */
-static inline int32_t find0span(unsigned char *bp, int32_t bs, int32_t be)
+static inline int32_t find0span(const unsigned char *bp, int32_t bs, int32_t be)
 {
         int32_t bits = be - bs;
         int32_t n, span;
@@ -774,7 +774,7 @@ static inline int32_t find0span(unsigned char *bp, int32_t bs, int32_t be)
         } else
                 span = 0;
         if(bits >= (int32_t)(2 * 8 * sizeof(int64_t))) {
-                int64_t *lp;
+                const int64_t *lp;
                 /*
                  * Align to int64_t boundary and check int64_t words.
                  */
@@ -785,13 +785,13 @@ static inline int32_t find0span(unsigned char *bp, int32_t bs, int32_t be)
                         bits -= 8;
                         bp++;
                 }
-                lp = (int64_t *)bp;
+                lp = (const int64_t *)bp;
                 while((bits >= (int32_t)(8 * sizeof(int64_t))) && (0 == *lp)) {
                         span += 8 * sizeof(int64_t);
                         bits -= 8 * sizeof(int64_t);
                         lp++;
                 }
-                bp = (unsigned char *)lp;
+                bp = (const unsigned char *)lp;
         }
         /*
          * Scan full bytes for all 0's.
@@ -813,7 +813,7 @@ static inline int32_t find0span(unsigned char *bp, int32_t bs, int32_t be)
         return (span);
 }
 
-static inline int32_t find1span(unsigned char *bp, int32_t bs, int32_t be)
+static inline int32_t find1span(const unsigned char *bp, int32_t bs, int32_t be)
 {
         int32_t bits = be - bs;
         int32_t n, span;
@@ -835,7 +835,7 @@ static inline int32_t find1span(unsigned char *bp, int32_t bs, int32_t be)
         } else
                 span = 0;
         if(bits >= (int32_t)(2 * 8 * sizeof(int64_t))) {
-                int64_t *lp;
+                const int64_t *lp;
                 /*
                  * Align to int64_t boundary and check int64_t words.
                  */
@@ -846,14 +846,14 @@ static inline int32_t find1span(unsigned char *bp, int32_t bs, int32_t be)
                         bits -= 8;
                         bp++;
                 }
-                lp = (int64_t *)bp;
+                lp = (const int64_t *)bp;
                 while((bits >= (int32_t)(8 * sizeof(int64_t))) &&
                       (~((uint64_t)0) == (uint64_t)*lp)) {
                         span += 8 * sizeof(int64_t);
                         bits -= 8 * sizeof(int64_t);
                         lp++;
                 }
-                bp = (unsigned char *)lp;
+                bp = (const unsigned char *)lp;
         }
         /*
          * Scan full bytes for all 1's.
@@ -895,19 +895,20 @@ static inline int32_t find1span(unsigned char *bp, int32_t bs, int32_t be)
  * a sequence of all-white or all-black spans
  * of pixels encoded with Huffman codes.
  */
-static int cfc_line_1d(cf_ctx_t *sp, unsigned char *bp, uint32_t bits)
+static int cfc_line_1d(cf_ctx_t *sp, const char *bp, uint32_t bits)
 {
+        const unsigned char *ubp = (const unsigned char *)bp;
         int32_t span;
         uint32_t bs = 0;
 
         for(;;) {
-                span = find0span(bp, bs, bits); /* white span */
+                span = find0span(ubp, bs, bits); /* white span */
                 if(!putspan(sp, span, cf_white_codes))
                         return 0;
                 bs += span;
                 if(bs >= bits)
                         break;
-                span = find1span(bp, bs, bits); /* black span */
+                span = find1span(ubp, bs, bits); /* black span */
                 if(!putspan(sp, span, cf_black_codes))
                         return 0;
                 bs += span;
@@ -934,16 +935,18 @@ static const tableentry vcodes[7] = {
  * documentation for the algorithm.
  */
 static int cfc_line_2d(
-    cf_ctx_t *sp, unsigned char *bp, unsigned char *rp, uint32_t bits)
+    cf_ctx_t *sp, const char *bp, const char *rp, uint32_t bits)
 {
 #define PIXEL(buf, ix) ((((buf)[(ix) >> 3]) >> (7 - ((ix) & 7))) & 1)
+        const unsigned char *ubp = (const unsigned char *)bp;
+        const unsigned char *urp = (const unsigned char *)rp;
         uint32_t a0 = 0;
-        uint32_t a1 = (PIXEL(bp, 0) != 0 ? 0 : finddiff(bp, 0, bits, 0));
-        uint32_t b1 = (PIXEL(rp, 0) != 0 ? 0 : finddiff(rp, 0, bits, 0));
+        uint32_t a1 = (PIXEL(bp, 0) != 0 ? 0 : finddiff(ubp, 0, bits, 0));
+        uint32_t b1 = (PIXEL(rp, 0) != 0 ? 0 : finddiff(urp, 0, bits, 0));
         uint32_t a2, b2;
 
         for(;;) {
-                b2 = finddiff2(rp, b1, bits, PIXEL(rp, b1));
+                b2 = finddiff2(urp, b1, bits, PIXEL(rp, b1));
                 if(b2 >= a1) {
                         /* Naive computation triggers
                          * -fsanitize=undefined,unsigned-integer-overflow */
@@ -956,7 +959,7 @@ static int cfc_line_2d(
                                         ? -(int32_t)(a1 - b1)
                                         : 0x7FFFFFFF;
                         if(!(-3 <= d && d <= 3)) { /* horizontal mode */
-                                a2 = finddiff2(bp, a1, bits, PIXEL(bp, a1));
+                                a2 = finddiff2(ubp, a1, bits, PIXEL(bp, a1));
                                 if(!putcode(sp, &horizcode))
                                         return 0;
                                 if(a0 + a1 == 0 || PIXEL(bp, a0) == 0) {
@@ -987,9 +990,9 @@ static int cfc_line_2d(
                 }
                 if(a0 >= bits)
                         break;
-                a1 = finddiff(bp, a0, bits, PIXEL(bp, a0));
-                b1 = finddiff(rp, a0, bits, !PIXEL(bp, a0));
-                b1 = finddiff(rp, b1, bits, PIXEL(bp, a0));
+                a1 = finddiff(ubp, a0, bits, PIXEL(bp, a0));
+                b1 = finddiff(urp, a0, bits, !PIXEL(bp, a0));
+                b1 = finddiff(urp, b1, bits, PIXEL(bp, a0));
         }
         return (1);
 #undef PIXEL
@@ -998,7 +1001,7 @@ static int cfc_line_2d(
 /*
  * Encode a buffer of pixels.
  */
-int cfc_line_g3(cf_ctx_t *sp, uint8_t *bp, ssize_t cc, uint16_t s)
+int cfc_line_g3(cf_ctx_t *sp, const char *bp, ssize_t cc, uint16_t s)
 {
         static const char module[] = "cfc_line_g3";
         (void)s;
@@ -1052,7 +1055,7 @@ int cfc_post_g3(cf_ctx_t *sp)
 /* Group 4 (T.6) decoder                                               */
 /* ------------------------------------------------------------------ */
 
-int cfd_line_g4(cf_ctx_t *sp, uint8_t *buf, ssize_t occ, uint16_t s)
+int cfd_line_g4(cf_ctx_t *sp, char *buf, ssize_t occ, uint16_t s)
 {
         DECLARE_STATE_2D("cfd_line_g4");
         (void)s;
@@ -1099,7 +1102,7 @@ int cfd_line_g4(cf_ctx_t *sp, uint8_t *buf, ssize_t occ, uint16_t s)
 /* Group 4 (T.6) encoder                                               */
 /* ------------------------------------------------------------------ */
 
-int cfc_line_g4(cf_ctx_t *sp, uint8_t *bp, ssize_t cc, uint16_t s)
+int cfc_line_g4(cf_ctx_t *sp, const char *bp, ssize_t cc, uint16_t s)
 {
         static const char module[] = "cfc_line_g4";
         (void)s;

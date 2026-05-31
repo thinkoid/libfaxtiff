@@ -140,19 +140,19 @@ static args_t parse_args(int argc, char **argv)
 /* File loading                                                         */
 /* ------------------------------------------------------------------ */
 
-static unsigned char *read_file(const char *path, size_t *len)
+static char *read_file(const char *path, size_t *len)
 {
         FILE *f = path ? fopen(path, "rb") : stdin;
         if (0 == f)
                 die2("cannot open", path ? path : "stdin");
 
-        unsigned char *buf = 0;
+        char *buf = 0;
         size_t cap = 0, n = 0;
 
         for (;;) {
                 if (n >= cap) {
                         cap = cap ? cap * 2 : 0x8000;
-                        unsigned char *tmp = realloc(buf, cap);
+                        char *tmp = realloc(buf, cap);
                         if (0 == tmp) { free(buf); die("out of memory"); }
                         buf = tmp;
                 }
@@ -214,13 +214,13 @@ static void write_header(const struct ccittfax_params_t *p, size_t encoded)
         cf_file_hdr_buf_t buf;
 
         hdr.version    = CF_FILE_VERSION;
-        hdr.variant    = (uint8_t)p->variant;
-        hdr.fill_order = (uint8_t)p->fill;
-        hdr.mode_flags = (uint8_t)(!p->end_of_line  ? (CF_FILE_MODE_NORTC | CF_FILE_MODE_NOEOL) : 0) |
-                         (uint8_t)(!p->end_of_block  ? CF_FILE_MODE_NOEOFB : 0);
+        hdr.variant    = (unsigned char)p->variant;
+        hdr.fill_order = (unsigned char)p->fill;
+        hdr.mode_flags = (unsigned char)(!p->end_of_line  ? (CF_FILE_MODE_NORTC | CF_FILE_MODE_NOEOL) : 0) |
+                         (unsigned char)(!p->end_of_block  ? CF_FILE_MODE_NOEOFB : 0);
         hdr.width      = (uint32_t)p->columns;
         hdr.height     = (uint32_t)p->rows;
-        hdr.maxk       = (uint8_t)p->maxk;
+        hdr.maxk       = (unsigned char)p->maxk;
         hdr.data_bytes = (uint32_t)encoded;
 
         cf_file_hdr_write(buf, &hdr);
@@ -238,10 +238,10 @@ int main(int argc, char **argv)
         args_t a = parse_args(argc, argv);
 
         size_t filelen;
-        unsigned char *filebuf = read_file(a.input, &filelen);
+        char *filebuf = read_file(a.input, &filelen);
 
         int width, height;
-        unsigned char *grey = load_bmp(filebuf, filelen, &width, &height);
+        unsigned char *grey = load_bmp((const unsigned char *)filebuf, filelen, &width, &height);
         free(filebuf);
 
         unsigned char *img = to_1bpp(grey, width, height);

@@ -159,12 +159,10 @@ void cf_free(cf_ctx_t *sp)
 /* Decode                                                               */
 /* ------------------------------------------------------------------ */
 
-int cfd_begin(cf_ctx_t *sp, const uint8_t *src, size_t srclen)
+int cfd_begin(cf_ctx_t *sp, const char *src, size_t srclen)
 {
         assert(sp);
-        /* Cast away const: the cursor is written back via UNCACHE_STATE, but
-         * the underlying bytes are never modified during decode. */
-        sp->rawcp = (uint8_t *)(uintptr_t)src;
+        sp->rawcp = (char *)(uintptr_t)src;
         sp->rawcc = (ssize_t)srclen;
 
         /* Reset per-strip counters */
@@ -175,7 +173,7 @@ int cfd_begin(cf_ctx_t *sp, const uint8_t *src, size_t srclen)
         return cfd_pre(sp, 0);
 }
 
-int cfd_line(cf_ctx_t *sp, uint8_t *dst, size_t dstlen)
+int cfd_line(cf_ctx_t *sp, char *dst, size_t dstlen)
 {
         assert(sp);
         if(sp->rawcc <= 0)
@@ -202,7 +200,7 @@ int cfd_line(cf_ctx_t *sp, uint8_t *dst, size_t dstlen)
 /* Encode                                                               */
 /* ------------------------------------------------------------------ */
 
-int cfc_begin(cf_ctx_t *sp, uint8_t *dst, size_t dstlen)
+int cfc_begin(cf_ctx_t *sp, char *dst, size_t dstlen)
 {
         assert(sp);
         sp->rawcp = dst;
@@ -213,18 +211,16 @@ int cfc_begin(cf_ctx_t *sp, uint8_t *dst, size_t dstlen)
         return cfc_pre(sp, 0);
 }
 
-int cfc_line(cf_ctx_t *sp, const uint8_t *src, size_t srclen)
+int cfc_line(cf_ctx_t *sp, const char *src, size_t srclen)
 {
         assert(sp);
         int ret;
         switch(sp->variant) {
         case CF_G4:
-                ret = cfc_line_g4(
-                    sp, (uint8_t *)(uintptr_t)src, (ssize_t)srclen, 0);
+                ret = cfc_line_g4(sp, src, (ssize_t)srclen, 0);
                 break;
         default:
-                ret = cfc_line_g3(
-                    sp, (uint8_t *)(uintptr_t)src, (ssize_t)srclen, 0);
+                ret = cfc_line_g3(sp, src, (ssize_t)srclen, 0);
                 break;
         }
         sp->line++;
@@ -388,13 +384,13 @@ ccittfax_encode(const char *src, const struct ccittfax_params_t *params)
                 return 0;
         }
 
-        if(0 == cfc_begin(ctx, (uint8_t *)out->buf, bufsz)) {
+        if(0 == cfc_begin(ctx, out->buf, bufsz)) {
                 fprintf(stderr, "ccittfax_encode: cfc_begin failed\n");
                 goto err;
         }
 
         for(r = 0; r < params->rows; r++) {
-                const uint8_t *row = (const uint8_t *)src + (size_t)r * rb;
+                const char *row = src + (size_t)r * rb;
                 if(cfc_line(ctx, row, rb) != 1) {
                         fprintf(stderr,
                             "ccittfax_encode: cfc_line failed at row %d\n", r);
@@ -455,13 +451,13 @@ ccittfax_decode(const char *src, size_t srclen,
                 return 0;
         }
 
-        if(0 == cfd_begin(ctx, (const uint8_t *)src, srclen)) {
+        if(0 == cfd_begin(ctx, src, srclen)) {
                 fprintf(stderr, "ccittfax_decode: cfd_begin failed\n");
                 goto err;
         }
 
         for(r = 0; r < params->rows; r++) {
-                uint8_t *row = (uint8_t *)out->buf + (size_t)r * rb;
+                char *row = out->buf + (size_t)r * rb;
                 int rc = cfd_line(ctx, row, rb);
                 if(rc < 0) {
                         fprintf(stderr,

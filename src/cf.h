@@ -103,16 +103,16 @@ typedef struct cf_ctx_s {
 
         /* --- encoder state --- */
         Ttag tag;               /* current encoding state (1D/2D)        */
-        unsigned char *refline; /* reference line for 2D encoding         */
+        char *refline;          /* reference line for 2D encoding         */
         int k;                  /* rows remaining for 2D encoding         */
         int maxk;               /* K factor                               */
 
         /* --- shared per-call I/O cursor (decode and encode) --- */
-        uint8_t *rawcp; /* current position in raw buffer                */
-        ssize_t rawcc; /* bytes remaining in raw buffer                 */
+        char *rawcp; /* current position in raw buffer                    */
+        ssize_t rawcc; /* bytes remaining in raw buffer                   */
 
         /* --- encode-side output tracking --- */
-        uint8_t *enc_buf_start; /* base of encode output buffer          */
+        char *enc_buf_start; /* base of encode output buffer              */
         size_t enc_buf_len;     /* total encode buffer size               */
 
         /* --- row counter (for diagnostics) --- */
@@ -160,7 +160,7 @@ const unsigned char *cf_bit_rev_table(int reversed);
  * src/srclen: compressed input buffer for the entire strip.
  * Returns 0 on error.
  */
-int cfd_begin(cf_ctx_t *ctx, const uint8_t *src, size_t srclen);
+int cfd_begin(cf_ctx_t *ctx, const char *src, size_t srclen);
 
 /*
  * Decode one row into dst (at least ceil(width/8) bytes).
@@ -168,7 +168,7 @@ int cfd_begin(cf_ctx_t *ctx, const uint8_t *src, size_t srclen);
  * Returns  0 at end of input (clean stop).
  * Returns -1 on decoding error.
  */
-int cfd_line(cf_ctx_t *ctx, uint8_t *dst, size_t dstlen);
+int cfd_line(cf_ctx_t *ctx, char *dst, size_t dstlen);
 
 /* ------------------------------------------------------------------ */
 /* Row-oriented encode API                                             */
@@ -181,13 +181,13 @@ int cfd_line(cf_ctx_t *ctx, uint8_t *dst, size_t dstlen);
  * A safe upper bound for dstlen is 2 * ceil(width/8) * nrows bytes.
  * Returns 0 on error.
  */
-int cfc_begin(cf_ctx_t *ctx, uint8_t *dst, size_t dstlen);
+int cfc_begin(cf_ctx_t *ctx, char *dst, size_t dstlen);
 
 /*
  * Encode one row from src (ceil(width/8) bytes of 1bpp packed pixels).
  * Returns 1 on success, 0 on output buffer overflow, -1 on error.
  */
-int cfc_line(cf_ctx_t *ctx, const uint8_t *src, size_t srclen);
+int cfc_line(cf_ctx_t *ctx, const char *src, size_t srclen);
 
 /*
  * Finalise encoding (flush RTC / trailing bits).
@@ -205,13 +205,13 @@ size_t cfc_bytes_written(const cf_ctx_t *ctx);
 
 int cfd_setup(cf_ctx_t *sp);
 int cfd_pre(cf_ctx_t *sp, uint16_t s);
-int cfd_line_1d(cf_ctx_t *sp, uint8_t *buf, ssize_t occ, uint16_t s);
-int cfd_line_2d(cf_ctx_t *sp, uint8_t *buf, ssize_t occ, uint16_t s);
-int cfd_line_g4(cf_ctx_t *sp, uint8_t *buf, ssize_t occ, uint16_t s);
+int cfd_line_1d(cf_ctx_t *sp, char *buf, ssize_t occ, uint16_t s);
+int cfd_line_2d(cf_ctx_t *sp, char *buf, ssize_t occ, uint16_t s);
+int cfd_line_g4(cf_ctx_t *sp, char *buf, ssize_t occ, uint16_t s);
 int cfc_pre(cf_ctx_t *sp, uint16_t s);
-int cfc_line_g3(cf_ctx_t *sp, uint8_t *bp, ssize_t cc, uint16_t s);
+int cfc_line_g3(cf_ctx_t *sp, const char *bp, ssize_t cc, uint16_t s);
 int cfc_post_g3(cf_ctx_t *sp);
-int cfc_line_g4(cf_ctx_t *sp, uint8_t *bp, ssize_t cc, uint16_t s);
+int cfc_line_g4(cf_ctx_t *sp, const char *bp, ssize_t cc, uint16_t s);
 int cfc_post_g4(cf_ctx_t *sp);
 
 #endif /* CF_H */
