@@ -14,7 +14,6 @@
  */
 
 #include <errno.h>
-#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -43,7 +42,7 @@ static void die2(const char *msg, const char *detail)
 /* Utilities                                                            */
 /* ------------------------------------------------------------------ */
 
-static const char *variant_name(uint8_t v)
+static const char *variant_name(unsigned char v)
 {
         switch (v) {
         case CF_FILE_G3_1D:  return "G3_1D";
@@ -115,7 +114,7 @@ int main(int argc, char **argv)
             hdr.fill_order == CF_FILE_FILL_LSB2MSB ? "lsb" : "msb",
             (unsigned)hdr.data_bytes);
 
-        uint8_t *enc = malloc(hdr.data_bytes);
+        char *enc = malloc(hdr.data_bytes);
         if (0 == enc) die("out of memory");
         if (fread(enc, 1, hdr.data_bytes, fin) != hdr.data_bytes)
                 die("truncated encoded data");

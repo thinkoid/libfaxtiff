@@ -65,22 +65,22 @@
         static const char module[] = mod;                                      \
         int a0;                    /* reference element */                     \
         int lastx = sp->rowpixels; /* last element in row */                   \
-        uint32_t BitAcc;           /* bit accumulator */                       \
+        unsigned BitAcc;           /* bit accumulator */                       \
         int BitsAvail;             /* # valid bits in BitAcc */                \
         int RunLength;             /* length of current run */                 \
         unsigned char *cp;         /* next byte of input data */               \
         unsigned char *ep;         /* end of input data */                     \
-        uint32_t *pa;              /* place to stuff next run */               \
-        uint32_t *thisrun;         /* current row's run array */               \
+        unsigned *pa;              /* place to stuff next run */               \
+        unsigned *thisrun;         /* current row's run array */               \
         int EOLcnt;                /* # EOL codes recognized */                \
         const unsigned char *bitmap =                                          \
             sp->bitmap; /* input data bit reverser */                          \
-        const TIFFFaxTabEnt *TabEnt
+        const cf_tab_ent_t *TabEnt
 
 #define DECLARE_STATE_2D(mod)                                                  \
         DECLARE_STATE(mod);                                                    \
         int b1; /* next change on prev line */                                 \
-        uint32_t                                                               \
+        unsigned                                                               \
             *pb /* next run in reference line */ /*                            \
                                                   * Load any state that may be \
                                                   * changed during decoding.   \
@@ -101,14 +101,14 @@
                 sp->bit = BitsAvail;                                           \
                 sp->data = BitAcc;                                             \
                 sp->EOLcnt = EOLcnt;                                           \
-                sp->rawcc -= (ssize_t)((uint8_t *)cp - sp->rawcp);            \
-                sp->rawcp = (uint8_t *)cp;                                     \
+                sp->rawcc -= (ssize_t)(cp - (unsigned char *)sp->rawcp);       \
+                sp->rawcp = (char *)cp;                                        \
         } while(0)
 
 /*
  * Setup state for decoding a strip.
  */
-int Fax3PreDecode(cf_ctx_t *sp, uint16_t s)
+int cfd_pre(cf_ctx_t *sp, unsigned short s)
 {
 
         (void)s;
@@ -122,7 +122,7 @@ int Fax3PreDecode(cf_ctx_t *sp, uint16_t s)
         sp->curruns = sp->runs;
         if(sp->refruns) { /* init reference line to white */
                 sp->refruns = sp->runs + sp->nruns;
-                sp->refruns[0] = (uint32_t)sp->rowpixels;
+                sp->refruns[0] = (unsigned)sp->rowpixels;
                 sp->refruns[1] = 0;
         }
         sp->line = 0;
@@ -135,7 +135,7 @@ int Fax3PreDecode(cf_ctx_t *sp, uint16_t s)
  * overriding the definitions used by the decoder.
  */
 
-static void Fax3Unexpected(const char *module, uint32_t line, uint32_t a0)
+static void cfd_unexpected(const char *module, unsigned line, unsigned a0)
 {
         cf_log(
             CF_LOG_ERROR, module,
@@ -143,11 +143,11 @@ static void Fax3Unexpected(const char *module, uint32_t line, uint32_t a0)
 }
 #define unexpected(table, a0)                                                  \
         do {                                                                   \
-                Fax3Unexpected(module, sp->line, a0);                          \
+                cfd_unexpected(module, sp->line, a0);                          \
                 ++sp->unexpectedReachedCount;                                  \
         } while(0)
 
-static void Fax3Extension(const char *module, uint32_t line, uint32_t a0)
+static void cfd_extension(const char *module, unsigned line, unsigned a0)
 {
         cf_log(
             CF_LOG_ERROR, module,
@@ -155,10 +155,10 @@ static void Fax3Extension(const char *module, uint32_t line, uint32_t a0)
             ")",
             line, a0);
 }
-#define extension(a0) Fax3Extension(module, sp->line, a0)
+#define extension(a0) cfd_extension(module, sp->line, a0)
 
 static void
-Fax3BadLength(const char *module, uint32_t line, uint32_t a0, uint32_t lastx)
+cfd_bad_length(const char *module, unsigned line, unsigned a0, unsigned lastx)
 {
         cf_log(
             CF_LOG_WARNING, module,
@@ -168,11 +168,11 @@ Fax3BadLength(const char *module, uint32_t line, uint32_t a0, uint32_t lastx)
 }
 #define badlength(a0, lastx)                                                   \
         do {                                                                   \
-                Fax3BadLength(module, sp->line, a0, lastx);                    \
+                cfd_bad_length(module, sp->line, a0, lastx);                    \
                 ++sp->eolReachedCount;                                         \
         } while(0)
 
-static void Fax3PrematureEOF(const char *module, uint32_t line, uint32_t a0)
+static void cfd_premature_eof(const char *module, unsigned line, unsigned a0)
 {
         cf_log(
             CF_LOG_WARNING, module,
@@ -180,11 +180,11 @@ static void Fax3PrematureEOF(const char *module, uint32_t line, uint32_t a0)
 }
 #define prematureEOF(a0)                                                       \
         do {                                                                   \
-                Fax3PrematureEOF(module, sp->line, a0);                        \
+                cfd_premature_eof(module, sp->line, a0);                        \
                 ++sp->eofReachedCount;                                         \
         } while(0)
 
-static void Fax3TryG3WithoutEOL(const char *module, uint32_t line, uint32_t a0)
+static void cfd_try_g3_no_eol(const char *module, unsigned line, unsigned a0)
 {
         cf_log(
             CF_LOG_WARNING, module,
@@ -192,7 +192,7 @@ static void Fax3TryG3WithoutEOL(const char *module, uint32_t line, uint32_t a0)
             "); please check result",
             line, a0);
 }
-#define tryG3WithoutEOL(a0) Fax3TryG3WithoutEOL(module, sp->line, a0)
+#define tryG3WithoutEOL(a0) cfd_try_g3_no_eol(module, sp->line, a0)
 
 #define Nop
 
@@ -231,9 +231,9 @@ static int CheckReachedCounters(cf_ctx_t *sp, const char *module)
  * @param s number of planes (ignored)
  * @returns 1 for success, -1 in case of error
  */
-int Fax3Decode1D(cf_ctx_t *sp, uint8_t *buf, ssize_t occ, uint16_t s)
+int cfd_line_1d(cf_ctx_t *sp, char *buf, ssize_t occ, unsigned short s)
 {
-        DECLARE_STATE("Fax3Decode1D");
+        DECLARE_STATE("cfd_line_1d");
         (void)s;
         if(occ % sp->rowbytes) {
                 cf_log(
@@ -285,9 +285,9 @@ RETRY_WITHOUT_EOL_1D:
 /*
  * Decode the requested amount of G3 2D-encoded data.
  */
-int Fax3Decode2D(cf_ctx_t *sp, uint8_t *buf, ssize_t occ, uint16_t s)
+int cfd_line_2d(cf_ctx_t *sp, char *buf, ssize_t occ, unsigned short s)
 {
-        DECLARE_STATE_2D("Fax3Decode2D");
+        DECLARE_STATE_2D("cfd_line_2d");
         int is1D; /* current line is 1d/2d-encoded */
         (void)s;
         if(occ % sp->rowbytes) {
@@ -329,7 +329,7 @@ RETRY_WITHOUT_EOL_2D:
                 if(pa < thisrun + sp->nruns) {
                         SETVALUE(0); /* imaginary change for reference */
                 }
-                SWAP(uint32_t *, sp->curruns, sp->refruns);
+                SWAP(unsigned *, sp->curruns, sp->refruns);
                 buf += sp->rowbytes;
                 occ -= sp->rowbytes;
                 sp->line++;
@@ -344,16 +344,16 @@ RETRY_WITHOUT_EOL_2D:
         UNCACHE_STATE();
         return (1);
 }
-/* SWAP is also used by Fax4Decode below; #undef SWAP follows that function */
+/* SWAP is also used by cfd_line_g4 below; #undef SWAP follows that function */
 
 #define FILL(n, cp)                                                            \
-        for(int32_t ifill = 0; ifill < (n); ++ifill) {                         \
+        for(int ifill = 0; ifill < (n); ++ifill) {                         \
                 (cp)[ifill] = 0xff;                                            \
         }                                                                      \
         (cp) += (n);
 
 #define ZERO(n, cp)                                                            \
-        for(int32_t izero = 0; izero < (n); ++izero) {                         \
+        for(int izero = 0; izero < (n); ++izero) {                         \
                 (cp)[izero] = 0;                                               \
         }                                                                      \
         (cp) += (n);
@@ -362,15 +362,15 @@ RETRY_WITHOUT_EOL_2D:
  * Bit-fill a row according to the white/black
  * runs generated during G3/G4 decoding.
  */
-void _TIFFFax3fillruns(
-    unsigned char *buf, uint32_t *runs, uint32_t *erun, uint32_t lastx)
+void cf_fill_runs(
+    char *buf, unsigned *runs, unsigned *erun, unsigned lastx)
 {
         static const unsigned char _fillmasks[] = {0x00, 0x80, 0xc0, 0xe0, 0xf0,
                                                    0xf8, 0xfc, 0xfe, 0xff};
-        unsigned char *cp;
-        uint32_t x, bx, run;
-        int32_t n, nw;
-        int64_t *lp;
+        char *cp;
+        unsigned x, bx, run;
+        int n, nw;
+        long *lp;
 
         if((erun - runs) & 1)
                 *erun++ = 0;
@@ -378,7 +378,7 @@ void _TIFFFax3fillruns(
         for(; runs < erun; runs += 2) {
                 run = runs[0];
                 if(x + run > lastx || run > lastx)
-                        run = runs[0] = (uint32_t)(lastx - x);
+                        run = runs[0] = (unsigned)(lastx - x);
                 if(run) {
                         cp = buf + (x >> 3);
                         bx = x & 7;
@@ -389,23 +389,23 @@ void _TIFFFax3fillruns(
                                 }
                                 if((n = run >> 3) !=
                                    0) { /* multiple bytes to fill */
-                                        if((n / sizeof(int64_t)) > 1) {
+                                        if((n / sizeof(long)) > 1) {
                                                 /*
                                                  * Align to int64_tword boundary
                                                  * and fill.
                                                  */
                                                 for(; n &&
-                                                      !isAligned(cp, int64_t);
+                                                      !isAligned(cp, long);
                                                     n--)
                                                         *cp++ = 0x00;
-                                                lp = (int64_t *)cp;
-                                                nw = (int32_t)(n /
-                                                               sizeof(int64_t));
-                                                n -= nw * sizeof(int64_t);
+                                                lp = (long *)cp;
+                                                nw = (int)(n /
+                                                               sizeof(long));
+                                                n -= nw * sizeof(long);
                                                 do {
                                                         *lp++ = 0L;
                                                 } while(--nw);
-                                                cp = (unsigned char *)lp;
+                                                cp = (char *)lp;
                                         }
                                         ZERO(n, cp);
                                         run &= 7;
@@ -429,23 +429,23 @@ void _TIFFFax3fillruns(
                                 }
                                 if((n = run >> 3) !=
                                    0) { /* multiple bytes to fill */
-                                        if((n / sizeof(int64_t)) > 1) {
+                                        if((n / sizeof(long)) > 1) {
                                                 /*
-                                                 * Align to int64_t boundary and
+                                                 * Align to long boundary and
                                                  * fill.
                                                  */
                                                 for(; n &&
-                                                      !isAligned(cp, int64_t);
+                                                      !isAligned(cp, long);
                                                     n--)
                                                         *cp++ = 0xff;
-                                                lp = (int64_t *)cp;
-                                                nw = (int32_t)(n /
-                                                               sizeof(int64_t));
-                                                n -= nw * sizeof(int64_t);
+                                                lp = (long *)cp;
+                                                nw = (int)(n /
+                                                               sizeof(long));
+                                                n -= nw * sizeof(long);
                                                 do {
                                                         *lp++ = -1L;
                                                 } while(--nw);
-                                                cp = (unsigned char *)lp;
+                                                cp = (char *)lp;
                                         }
                                         FILL(n, cp);
                                         run &= 7;
@@ -474,12 +474,12 @@ void _TIFFFax3fillruns(
  * or not decoding or encoding is being done and whether
  * 1D- or 2D-encoded data is involved.
  */
-int Fax3SetupState(cf_ctx_t *sp)
+int cfd_setup(cf_ctx_t *sp)
 {
-        static const char module[] = "Fax3SetupState";
+        static const char module[] = "cfd_setup";
         int needsRefLine;
         ssize_t rowbytes = sp->rowbytes;
-        uint32_t rowpixels = sp->rowpixels;
+        unsigned rowpixels = sp->rowpixels;
 
         needsRefLine =
             ((sp->groupoptions & GROUP3OPT_2DENCODING) || sp->variant == CF_G4);
@@ -487,19 +487,19 @@ int Fax3SetupState(cf_ctx_t *sp)
         free(sp->runs);
         sp->runs = NULL;
 
-        sp->nruns = TIFFroundup_32(rowpixels + 1, 32);
+        sp->nruns = cf_roundup_32(rowpixels + 1, 32);
         if(needsRefLine)
-                sp->nruns = TIFFSafeMultiply(uint32_t, sp->nruns, 2);
+                sp->nruns = cf_safe_multiply(unsigned, sp->nruns, 2);
 
-        if(sp->nruns == 0 || TIFFSafeMultiply(uint32_t, sp->nruns, 2) == 0) {
+        if(sp->nruns == 0 || cf_safe_multiply(unsigned, sp->nruns, 2) == 0) {
                 cf_log(
                     CF_LOG_ERROR, module,
                     "Row pixel count overflow (rowpixels %u)",
                     (unsigned)rowpixels);
                 return 0;
         }
-        sp->runs = (uint32_t *)calloc(
-            TIFFSafeMultiply(uint32_t, sp->nruns, 2), sizeof(uint32_t));
+        sp->runs = (unsigned *)calloc(
+            cf_safe_multiply(unsigned, sp->nruns, 2), sizeof(unsigned));
         if(sp->runs == NULL) {
                 cf_log(CF_LOG_ERROR, module, "Out of memory for run arrays");
                 return 0;
@@ -509,7 +509,7 @@ int Fax3SetupState(cf_ctx_t *sp)
 
         if(needsRefLine) {
                 free(sp->refline);
-                sp->refline = (unsigned char *)malloc(rowbytes);
+                sp->refline = (char *)malloc(rowbytes);
                 if(sp->refline == NULL) {
                         cf_log(
                             CF_LOG_ERROR, module,
@@ -526,11 +526,11 @@ int Fax3SetupState(cf_ctx_t *sp)
  * CCITT Group 3 FAX Encoding.
  */
 
-#define Fax3FlushBits(sp_arg, sp2)                                             \
+#define cfc_flush_bits(sp_arg, sp2)                                             \
         {                                                                      \
                 if((sp_arg)->rawcc <= 0)                                       \
                         return 0; /* output buffer full */                     \
-                *(sp_arg)->rawcp++ = (uint8_t)(sp2)->data;                     \
+                *(sp_arg)->rawcp++ = (unsigned char)(sp2)->data;               \
                 (sp_arg)->rawcc--;                                             \
                 (sp2)->data = 0, (sp2)->bit = 8;                               \
         }
@@ -538,7 +538,7 @@ int Fax3SetupState(cf_ctx_t *sp)
         {                                                                      \
                 if((sp_arg)->rawcc <= 0)                                       \
                         return 0; /* output buffer full */                     \
-                *(sp_arg)->rawcp++ = (uint8_t)data;                            \
+                *(sp_arg)->rawcp++ = (unsigned char)data;                      \
                 (sp_arg)->rawcc--;                                             \
                 data = 0, bit = 8;                                             \
         }
@@ -564,7 +564,7 @@ static const int _msbmask[9] = {0x00, 0x01, 0x03, 0x07, 0x0f,
  * the output stream.  Values are
  * assumed to be at most 16 bits.
  */
-static int Fax3PutBits(cf_ctx_t *sp, unsigned int bits, unsigned int length)
+static int cfc_put_bits(cf_ctx_t *sp, unsigned int bits, unsigned int length)
 {
         unsigned int bit = sp->bit;
         int data = sp->data;
@@ -579,10 +579,10 @@ static int Fax3PutBits(cf_ctx_t *sp, unsigned int bits, unsigned int length)
 /*
  * Write a code to the output stream.
  */
-#define putcode(sp_arg, te) Fax3PutBits(sp_arg, (te)->code, (te)->length)
+#define putcode(sp_arg, te) cfc_put_bits(sp_arg, (te)->code, (te)->length)
 
 #ifdef FAX3_DEBUG
-#define DEBUG_COLOR(w) (tab == TIFFFaxWhiteCodes ? w "W" : w "B")
+#define DEBUG_COLOR(w) (tab == cf_white_codes ? w "W" : w "B")
 #define DEBUG_PRINT(what, len)                                                 \
         {                                                                      \
                 int t;                                                         \
@@ -601,7 +601,7 @@ static int Fax3PutBits(cf_ctx_t *sp, unsigned int bits, unsigned int length)
  * appropriate table that holds the make-up and
  * terminating codes is supplied.
  */
-static int putspan(cf_ctx_t *sp, int32_t span, const tableentry *tab)
+static int putspan(cf_ctx_t *sp, int span, const tableentry *tab)
 {
         unsigned int bit = sp->bit;
         int data = sp->data;
@@ -647,7 +647,7 @@ static int putspan(cf_ctx_t *sp, int32_t span, const tableentry *tab)
  * here.  We also handle writing the tag bit for the next
  * scanline when doing 2d encoding.
  */
-static int Fax3PutEOL(cf_ctx_t *sp)
+static int cfc_put_eol(cf_ctx_t *sp)
 {
         unsigned int bit = sp->bit;
         int data = sp->data;
@@ -686,7 +686,7 @@ static int Fax3PutEOL(cf_ctx_t *sp)
 /*
  * Reset encoding state at the start of a strip.
  */
-int Fax3PreEncode(cf_ctx_t *sp, uint16_t s)
+int cfc_pre(cf_ctx_t *sp, unsigned short s)
 {
 
         (void)s;
@@ -752,10 +752,10 @@ static const unsigned char oneruns[256] = {
  * table.  The ``base'' of the bit string is supplied
  * along with the start+end bit indices.
  */
-static inline int32_t find0span(unsigned char *bp, int32_t bs, int32_t be)
+static inline int find0span(const unsigned char *bp, int bs, int be)
 {
-        int32_t bits = be - bs;
-        int32_t n, span;
+        int bits = be - bs;
+        int n, span;
 
         bp += bs >> 3;
         /*
@@ -773,25 +773,25 @@ static inline int32_t find0span(unsigned char *bp, int32_t bs, int32_t be)
                 bp++;
         } else
                 span = 0;
-        if(bits >= (int32_t)(2 * 8 * sizeof(int64_t))) {
-                int64_t *lp;
+        if(bits >= (int)(2 * 8 * sizeof(long))) {
+                const long *lp;
                 /*
-                 * Align to int64_t boundary and check int64_t words.
+                 * Align to long boundary and check long words.
                  */
-                while(!isAligned(bp, int64_t)) {
+                while(!isAligned(bp, long)) {
                         if(*bp != 0x00)
                                 return (span + zeroruns[*bp]);
                         span += 8;
                         bits -= 8;
                         bp++;
                 }
-                lp = (int64_t *)bp;
-                while((bits >= (int32_t)(8 * sizeof(int64_t))) && (0 == *lp)) {
-                        span += 8 * sizeof(int64_t);
-                        bits -= 8 * sizeof(int64_t);
+                lp = (const long *)bp;
+                while((bits >= (int)(8 * sizeof(long))) && (0 == *lp)) {
+                        span += 8 * sizeof(long);
+                        bits -= 8 * sizeof(long);
                         lp++;
                 }
-                bp = (unsigned char *)lp;
+                bp = (const unsigned char *)lp;
         }
         /*
          * Scan full bytes for all 0's.
@@ -813,10 +813,10 @@ static inline int32_t find0span(unsigned char *bp, int32_t bs, int32_t be)
         return (span);
 }
 
-static inline int32_t find1span(unsigned char *bp, int32_t bs, int32_t be)
+static inline int find1span(const unsigned char *bp, int bs, int be)
 {
-        int32_t bits = be - bs;
-        int32_t n, span;
+        int bits = be - bs;
+        int n, span;
 
         bp += bs >> 3;
         /*
@@ -834,26 +834,26 @@ static inline int32_t find1span(unsigned char *bp, int32_t bs, int32_t be)
                 bp++;
         } else
                 span = 0;
-        if(bits >= (int32_t)(2 * 8 * sizeof(int64_t))) {
-                int64_t *lp;
+        if(bits >= (int)(2 * 8 * sizeof(long))) {
+                const long *lp;
                 /*
-                 * Align to int64_t boundary and check int64_t words.
+                 * Align to long boundary and check long words.
                  */
-                while(!isAligned(bp, int64_t)) {
+                while(!isAligned(bp, long)) {
                         if(*bp != 0xff)
                                 return (span + oneruns[*bp]);
                         span += 8;
                         bits -= 8;
                         bp++;
                 }
-                lp = (int64_t *)bp;
-                while((bits >= (int32_t)(8 * sizeof(int64_t))) &&
-                      (~((uint64_t)0) == (uint64_t)*lp)) {
-                        span += 8 * sizeof(int64_t);
-                        bits -= 8 * sizeof(int64_t);
+                lp = (const long *)bp;
+                while((bits >= (int)(8 * sizeof(long))) &&
+                      (~((unsigned long)0) == (unsigned long)*lp)) {
+                        span += 8 * sizeof(long);
+                        bits -= 8 * sizeof(long);
                         lp++;
                 }
-                bp = (unsigned char *)lp;
+                bp = (const unsigned char *)lp;
         }
         /*
          * Scan full bytes for all 1's.
@@ -895,20 +895,21 @@ static inline int32_t find1span(unsigned char *bp, int32_t bs, int32_t be)
  * a sequence of all-white or all-black spans
  * of pixels encoded with Huffman codes.
  */
-static int Fax3Encode1DRow(cf_ctx_t *sp, unsigned char *bp, uint32_t bits)
+static int cfc_line_1d(cf_ctx_t *sp, const char *bp, unsigned bits)
 {
-        int32_t span;
-        uint32_t bs = 0;
+        const unsigned char *ubp = (const unsigned char *)bp;
+        int span;
+        unsigned bs = 0;
 
         for(;;) {
-                span = find0span(bp, bs, bits); /* white span */
-                if(!putspan(sp, span, TIFFFaxWhiteCodes))
+                span = find0span(ubp, bs, bits); /* white span */
+                if(!putspan(sp, span, cf_white_codes))
                         return 0;
                 bs += span;
                 if(bs >= bits)
                         break;
-                span = find1span(bp, bs, bits); /* black span */
-                if(!putspan(sp, span, TIFFFaxBlackCodes))
+                span = find1span(ubp, bs, bits); /* black span */
+                if(!putspan(sp, span, cf_black_codes))
                         return 0;
                 bs += span;
                 if(bs >= bits)
@@ -933,45 +934,47 @@ static const tableentry vcodes[7] = {
  * 2d-encode a row of pixels.  Consult the CCITT
  * documentation for the algorithm.
  */
-static int Fax3Encode2DRow(
-    cf_ctx_t *sp, unsigned char *bp, unsigned char *rp, uint32_t bits)
+static int cfc_line_2d(
+    cf_ctx_t *sp, const char *bp, const char *rp, unsigned bits)
 {
 #define PIXEL(buf, ix) ((((buf)[(ix) >> 3]) >> (7 - ((ix) & 7))) & 1)
-        uint32_t a0 = 0;
-        uint32_t a1 = (PIXEL(bp, 0) != 0 ? 0 : finddiff(bp, 0, bits, 0));
-        uint32_t b1 = (PIXEL(rp, 0) != 0 ? 0 : finddiff(rp, 0, bits, 0));
-        uint32_t a2, b2;
+        const unsigned char *ubp = (const unsigned char *)bp;
+        const unsigned char *urp = (const unsigned char *)rp;
+        unsigned a0 = 0;
+        unsigned a1 = (PIXEL(bp, 0) != 0 ? 0 : finddiff(ubp, 0, bits, 0));
+        unsigned b1 = (PIXEL(rp, 0) != 0 ? 0 : finddiff(urp, 0, bits, 0));
+        unsigned a2, b2;
 
         for(;;) {
-                b2 = finddiff2(rp, b1, bits, PIXEL(rp, b1));
+                b2 = finddiff2(urp, b1, bits, PIXEL(rp, b1));
                 if(b2 >= a1) {
                         /* Naive computation triggers
                          * -fsanitize=undefined,unsigned-integer-overflow */
                         /* although it is correct unless the difference between
                          * both is < 31 bit */
-                        /* int32_t d = b1 - a1; */
-                        int32_t d = (b1 >= a1 && b1 - a1 <= 3U)
-                                        ? (int32_t)(b1 - a1)
+                        /* int d = b1 - a1; */
+                        int d = (b1 >= a1 && b1 - a1 <= 3U)
+                                        ? (int)(b1 - a1)
                                     : (b1 < a1 && a1 - b1 <= 3U)
-                                        ? -(int32_t)(a1 - b1)
+                                        ? -(int)(a1 - b1)
                                         : 0x7FFFFFFF;
                         if(!(-3 <= d && d <= 3)) { /* horizontal mode */
-                                a2 = finddiff2(bp, a1, bits, PIXEL(bp, a1));
+                                a2 = finddiff2(ubp, a1, bits, PIXEL(bp, a1));
                                 if(!putcode(sp, &horizcode))
                                         return 0;
                                 if(a0 + a1 == 0 || PIXEL(bp, a0) == 0) {
                                         if(!putspan(
-                                               sp, a1 - a0, TIFFFaxWhiteCodes))
+                                               sp, a1 - a0, cf_white_codes))
                                                 return 0;
                                         if(!putspan(
-                                               sp, a2 - a1, TIFFFaxBlackCodes))
+                                               sp, a2 - a1, cf_black_codes))
                                                 return 0;
                                 } else {
                                         if(!putspan(
-                                               sp, a1 - a0, TIFFFaxBlackCodes))
+                                               sp, a1 - a0, cf_black_codes))
                                                 return 0;
                                         if(!putspan(
-                                               sp, a2 - a1, TIFFFaxWhiteCodes))
+                                               sp, a2 - a1, cf_white_codes))
                                                 return 0;
                                 }
                                 a0 = a2;
@@ -987,9 +990,9 @@ static int Fax3Encode2DRow(
                 }
                 if(a0 >= bits)
                         break;
-                a1 = finddiff(bp, a0, bits, PIXEL(bp, a0));
-                b1 = finddiff(rp, a0, bits, !PIXEL(bp, a0));
-                b1 = finddiff(rp, b1, bits, PIXEL(bp, a0));
+                a1 = finddiff(ubp, a0, bits, PIXEL(bp, a0));
+                b1 = finddiff(urp, a0, bits, !PIXEL(bp, a0));
+                b1 = finddiff(urp, b1, bits, PIXEL(bp, a0));
         }
         return (1);
 #undef PIXEL
@@ -998,9 +1001,9 @@ static int Fax3Encode2DRow(
 /*
  * Encode a buffer of pixels.
  */
-int Fax3Encode(cf_ctx_t *sp, uint8_t *bp, ssize_t cc, uint16_t s)
+int cfc_line_g3(cf_ctx_t *sp, const char *bp, ssize_t cc, unsigned short s)
 {
-        static const char module[] = "Fax3Encode";
+        static const char module[] = "cfc_line_g3";
         (void)s;
         if(cc % sp->rowbytes) {
                 cf_log(
@@ -1010,16 +1013,16 @@ int Fax3Encode(cf_ctx_t *sp, uint8_t *bp, ssize_t cc, uint16_t s)
         }
         while(cc > 0) {
                 if((sp->mode & CF_MODE_NOEOL) == 0) {
-                        if(!Fax3PutEOL(sp))
+                        if(!cfc_put_eol(sp))
                                 return 0;
                 }
                 if((sp->groupoptions & GROUP3OPT_2DENCODING)) {
                         if(sp->tag == G3_1D) {
-                                if(!Fax3Encode1DRow(sp, bp, sp->rowpixels))
+                                if(!cfc_line_1d(sp, bp, sp->rowpixels))
                                         return (0);
                                 sp->tag = G3_2D;
                         } else {
-                                if(!Fax3Encode2DRow(
+                                if(!cfc_line_2d(
                                        sp, bp, sp->refline, sp->rowpixels))
                                         return (0);
                                 sp->k--;
@@ -1030,7 +1033,7 @@ int Fax3Encode(cf_ctx_t *sp, uint8_t *bp, ssize_t cc, uint16_t s)
                         } else
                                 memcpy(sp->refline, bp, sp->rowbytes);
                 } else {
-                        if(!Fax3Encode1DRow(sp, bp, sp->rowpixels))
+                        if(!cfc_line_1d(sp, bp, sp->rowpixels))
                                 return (0);
                 }
                 bp += sp->rowbytes;
@@ -1039,11 +1042,11 @@ int Fax3Encode(cf_ctx_t *sp, uint8_t *bp, ssize_t cc, uint16_t s)
         return (1);
 }
 
-int Fax3PostEncode(cf_ctx_t *sp)
+int cfc_post_g3(cf_ctx_t *sp)
 {
 
         if(sp->bit != 8)
-                Fax3FlushBits(sp, sp);
+                cfc_flush_bits(sp, sp);
         return (1);
 }
 
@@ -1052,9 +1055,9 @@ int Fax3PostEncode(cf_ctx_t *sp)
 /* Group 4 (T.6) decoder                                               */
 /* ------------------------------------------------------------------ */
 
-int Fax4Decode(cf_ctx_t *sp, uint8_t *buf, ssize_t occ, uint16_t s)
+int cfd_line_g4(cf_ctx_t *sp, char *buf, ssize_t occ, unsigned short s)
 {
-        DECLARE_STATE_2D("Fax4Decode");
+        DECLARE_STATE_2D("cfd_line_g4");
         (void)s;
         if(occ % sp->rowbytes) {
                 cf_log(
@@ -1077,7 +1080,7 @@ int Fax4Decode(cf_ctx_t *sp, uint8_t *buf, ssize_t occ, uint16_t s)
                         goto EOFG4;
                 (*sp->fill)(buf, thisrun, pa, lastx);
                 SETVALUE(0); /* imaginary change for reference */
-                SWAP(uint32_t *, sp->curruns, sp->refruns);
+                SWAP(unsigned *, sp->curruns, sp->refruns);
                 buf += sp->rowbytes;
                 occ -= sp->rowbytes;
                 sp->line++;
@@ -1099,9 +1102,9 @@ int Fax4Decode(cf_ctx_t *sp, uint8_t *buf, ssize_t occ, uint16_t s)
 /* Group 4 (T.6) encoder                                               */
 /* ------------------------------------------------------------------ */
 
-int Fax4Encode(cf_ctx_t *sp, uint8_t *bp, ssize_t cc, uint16_t s)
+int cfc_line_g4(cf_ctx_t *sp, const char *bp, ssize_t cc, unsigned short s)
 {
-        static const char module[] = "Fax4Encode";
+        static const char module[] = "cfc_line_g4";
         (void)s;
         if(cc % sp->rowbytes) {
                 cf_log(
@@ -1110,7 +1113,7 @@ int Fax4Encode(cf_ctx_t *sp, uint8_t *bp, ssize_t cc, uint16_t s)
                 return 0;
         }
         while(cc > 0) {
-                if(!Fax3Encode2DRow(sp, bp, sp->refline, sp->rowpixels))
+                if(!cfc_line_2d(sp, bp, sp->refline, sp->rowpixels))
                         return 0;
                 memcpy(sp->refline, bp, sp->rowbytes);
                 bp += sp->rowbytes;
@@ -1119,15 +1122,15 @@ int Fax4Encode(cf_ctx_t *sp, uint8_t *bp, ssize_t cc, uint16_t s)
         return 1;
 }
 
-int Fax4PostEncode(cf_ctx_t *sp)
+int cfc_post_g4(cf_ctx_t *sp)
 {
         if(sp->mode & CF_MODE_NOEOFB)
                 return 1;
         /* terminate strip with EOFB (two EOL codes) */
-        Fax3PutBits(sp, EOL, 12);
-        Fax3PutBits(sp, EOL, 12);
+        cfc_put_bits(sp, EOL, 12);
+        cfc_put_bits(sp, EOL, 12);
         if(sp->bit != 8)
-                Fax3FlushBits(sp, sp);
+                cfc_flush_bits(sp, sp);
         return 1;
 }
 

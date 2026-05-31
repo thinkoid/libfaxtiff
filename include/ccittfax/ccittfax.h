@@ -6,7 +6,7 @@
 #include <ccittfax/defs.h>
 
 #include <stddef.h>
-#include <stdint.h>
+#include <stddef.h>
 
 /*
  * Encoding variant.

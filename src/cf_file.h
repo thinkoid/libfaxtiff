@@ -30,7 +30,6 @@
  * into a fixed-size byte buffer (cf_file_hdr_buf_t).
  */
 
-#include <stdint.h>
 #include <string.h>
 
 /* Magic bytes: ASCII "CFAX" */
@@ -69,39 +68,39 @@
 #define CF_FILE_MODE_NOEOFB 0x10 /* G4: no EOFB at end of data */
 
 /* Raw byte buffer for one serialized header */
-typedef uint8_t cf_file_hdr_buf_t[CF_FILE_HDR_SIZE];
+typedef unsigned char cf_file_hdr_buf_t[CF_FILE_HDR_SIZE];
 
 /*
  * Parsed header fields.  Populated by cf_file_hdr_read(); consumed by
  * cf_file_hdr_write().
  */
 typedef struct {
-        uint32_t width;
-        uint32_t height;
-        uint32_t data_bytes;
-        uint8_t  version;
-        uint8_t  variant;
-        uint8_t  fill_order;
-        uint8_t  mode_flags;
-        uint8_t  maxk;
+        unsigned width;
+        unsigned height;
+        unsigned data_bytes;
+        unsigned char  version;
+        unsigned char  variant;
+        unsigned char  fill_order;
+        unsigned char  mode_flags;
+        unsigned char  maxk;
 } cf_file_hdr_t;
 
 /* ------------------------------------------------------------------ */
 /* Serialization helpers (static inline; no separate .c required)     */
 /* ------------------------------------------------------------------ */
 
-static inline void cf__put_u32be(uint8_t *dst, uint32_t v)
+static inline void cf__put_u32be(unsigned char *dst, unsigned v)
 {
-        dst[0] = (uint8_t)(v >> 24);
-        dst[1] = (uint8_t)(v >> 16);
-        dst[2] = (uint8_t)(v >>  8);
-        dst[3] = (uint8_t)(v      );
+        dst[0] = (unsigned char)(v >> 24);
+        dst[1] = (unsigned char)(v >> 16);
+        dst[2] = (unsigned char)(v >>  8);
+        dst[3] = (unsigned char)(v      );
 }
 
-static inline uint32_t cf__get_u32be(const uint8_t *src)
+static inline unsigned cf__get_u32be(const unsigned char *src)
 {
-        return ((uint32_t)src[0] << 24) | ((uint32_t)src[1] << 16) |
-               ((uint32_t)src[2] <<  8) |  (uint32_t)src[3];
+        return ((unsigned)src[0] << 24) | ((unsigned)src[1] << 16) |
+               ((unsigned)src[2] <<  8) |  (unsigned)src[3];
 }
 
 /*
