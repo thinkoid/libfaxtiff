@@ -26,7 +26,6 @@
 #define _FAX3_
 
 #include <stddef.h>
-#include <stdint.h>
 #include <sys/types.h> /* ssize_t */
 
 /* ------------------------------------------------------------------ */
@@ -54,7 +53,7 @@
  * allocation.  Reproduced verbatim from tiffiop.h.
  */
 #define cf_howmany_32(x, y) \
-        (((uint32_t)(x) + (uint32_t)(y) - 1U) / (uint32_t)(y))
+        (((unsigned)(x) + (unsigned)(y) - 1U) / (unsigned)(y))
 #define cf_roundup_32(x, y) (cf_howmany_32(x, y) * (y))
 
 #define cf_safe_multiply(t, v, m)                                    \
@@ -81,7 +80,7 @@
  * The routine must have the type signature given below;
  * for example:
  *
- * fillruns(unsigned char* buf, uint32_t* runs, uint32_t* erun, uint32_t lastx)
+ * fillruns(unsigned char* buf, unsigned* runs, unsigned* erun, unsigned lastx)
  *
  * where buf is place to set the bits, runs is the array of b&w run
  * lengths (white then black), erun is the last run in the array, and
@@ -91,7 +90,7 @@
  * the count up to a nice multiple).
  */
 typedef void (*cf_fill_fn_t)(
-    char *, uint32_t *, uint32_t *, uint32_t);
+    char *, unsigned *, unsigned *, unsigned);
 
 /*
  * The default run filler; made external for other decoders.
@@ -100,7 +99,7 @@ typedef void (*cf_fill_fn_t)(
 extern "C" {
 #endif
 extern void
-cf_fill_runs(char *, uint32_t *, uint32_t *, uint32_t);
+cf_fill_runs(char *, unsigned *, unsigned *, unsigned);
 #if defined(__cplusplus)
 }
 #endif
@@ -127,7 +126,7 @@ cf_fill_runs(char *, uint32_t *, uint32_t *, uint32_t);
 typedef struct {             /* state table entry */
         unsigned char State; /* see above */
         unsigned char Width; /* width of code in bits */
-        uint32_t
+        unsigned
             Param; /* unsigned 32-bit run length in bits (holds on 16 bit
                       actually, but cannot be changed. See above warning) */
 } cf_tab_ent_t;
@@ -187,7 +186,7 @@ extern const cf_tab_ent_t cf_black_table[];
                                         goto eoflab;                           \
                                 BitsAvail = (n); /* pad with zeros */          \
                         } else {                                               \
-                                BitAcc |= ((uint32_t)bitmap[*cp++])            \
+                                BitAcc |= ((unsigned)bitmap[*cp++])            \
                                           << BitsAvail;                        \
                                 BitsAvail += 8;                                \
                         }                                                      \
@@ -203,7 +202,7 @@ extern const cf_tab_ent_t cf_black_table[];
                                         goto eoflab;                           \
                                 BitsAvail = (n); /* pad with zeros */          \
                         } else {                                               \
-                                BitAcc |= ((uint32_t)bitmap[*cp++])            \
+                                BitAcc |= ((unsigned)bitmap[*cp++])            \
                                           << BitsAvail;                        \
                                 if((BitsAvail += 8) < (n)) {                   \
                                         if(EndOfData()) {                      \
@@ -213,7 +212,7 @@ extern const cf_tab_ent_t cf_black_table[];
                                                     (n); /* pad with zeros */  \
                                         } else {                               \
                                                 BitAcc |=                      \
-                                                    ((uint32_t)bitmap[*cp++])  \
+                                                    ((unsigned)bitmap[*cp++])  \
                                                     << BitsAvail;              \
                                                 BitsAvail += 8;                \
                                         }                                      \

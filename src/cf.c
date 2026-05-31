@@ -17,7 +17,6 @@
 #include <assert.h>
 #include <errno.h>
 #include <stdarg.h>
-#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -101,7 +100,7 @@ void cf_log(cf_log_level_t level, const char *module, const char *fmt, ...)
 /* ------------------------------------------------------------------ */
 
 cf_ctx_t *cf_init(
-    cf_variant_t variant, uint32_t width, int mode_flags, int fill_order,
+    cf_variant_t variant, unsigned width, int mode_flags, int fill_order,
     int maxk)
 {
         cf_ctx_t *sp = calloc(1, sizeof(cf_ctx_t));
@@ -162,7 +161,7 @@ void cf_free(cf_ctx_t *sp)
 int cfd_begin(cf_ctx_t *sp, const char *src, size_t srclen)
 {
         assert(sp);
-        sp->rawcp = (char *)(uintptr_t)src;
+        sp->rawcp = (char *)src; /* cast away const: cursor advances but bytes are never modified */
         sp->rawcc = (ssize_t)srclen;
 
         /* Reset per-strip counters */
@@ -368,7 +367,7 @@ ccittfax_encode(const char *src, const struct ccittfax_params_t *params)
 
         ctx = cf_init(
             params->variant,
-            (uint32_t)params->columns,
+            (unsigned)params->columns,
             params_to_mode(params),
             (int)params->fill,
             params->maxk > 0 ? params->maxk : 2);
@@ -435,7 +434,7 @@ ccittfax_decode(const char *src, size_t srclen,
 
         ctx = cf_init(
             params->variant,
-            (uint32_t)params->columns,
+            (unsigned)params->columns,
             params_to_mode(params),
             (int)params->fill,
             params->maxk > 0 ? params->maxk : 2);

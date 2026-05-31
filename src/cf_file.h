@@ -30,7 +30,6 @@
  * into a fixed-size byte buffer (cf_file_hdr_buf_t).
  */
 
-#include <stdint.h>
 #include <string.h>
 
 /* Magic bytes: ASCII "CFAX" */
@@ -76,9 +75,9 @@ typedef unsigned char cf_file_hdr_buf_t[CF_FILE_HDR_SIZE];
  * cf_file_hdr_write().
  */
 typedef struct {
-        uint32_t width;
-        uint32_t height;
-        uint32_t data_bytes;
+        unsigned width;
+        unsigned height;
+        unsigned data_bytes;
         unsigned char  version;
         unsigned char  variant;
         unsigned char  fill_order;
@@ -90,7 +89,7 @@ typedef struct {
 /* Serialization helpers (static inline; no separate .c required)     */
 /* ------------------------------------------------------------------ */
 
-static inline void cf__put_u32be(unsigned char *dst, uint32_t v)
+static inline void cf__put_u32be(unsigned char *dst, unsigned v)
 {
         dst[0] = (unsigned char)(v >> 24);
         dst[1] = (unsigned char)(v >> 16);
@@ -98,10 +97,10 @@ static inline void cf__put_u32be(unsigned char *dst, uint32_t v)
         dst[3] = (unsigned char)(v      );
 }
 
-static inline uint32_t cf__get_u32be(const unsigned char *src)
+static inline unsigned cf__get_u32be(const unsigned char *src)
 {
-        return ((uint32_t)src[0] << 24) | ((uint32_t)src[1] << 16) |
-               ((uint32_t)src[2] <<  8) |  (uint32_t)src[3];
+        return ((unsigned)src[0] << 24) | ((unsigned)src[1] << 16) |
+               ((unsigned)src[2] <<  8) |  (unsigned)src[3];
 }
 
 /*

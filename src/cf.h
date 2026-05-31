@@ -17,7 +17,6 @@
  */
 
 #include <stddef.h>
-#include <stdint.h>
 
 #include <ccittfax/ccittfax.h>
 
@@ -76,30 +75,30 @@ typedef enum { G3_1D, G3_2D } Ttag;
 
 typedef struct cf_ctx_s {
         /* --- geometry (set at init, immutable during encode/decode) --- */
-        uint32_t rowpixels; /* pixels per row                            */
+        unsigned rowpixels; /* pixels per row                            */
         ssize_t rowbytes;  /* bytes per row = ceil(rowpixels/8)         */
 
         /* --- mode (set at init) --- */
         int rw_mode;           /* 0 = decode, 1 = encode                */
         int mode;              /* CF_MODE_* flags                        */
         cf_variant_t variant;
-        uint32_t groupoptions; /* GROUP3OPT_* bits                       */
+        unsigned groupoptions; /* GROUP3OPT_* bits                       */
 
         /* --- bit-reversal table pointer (set at init) --- */
         const unsigned char *bitmap;
 
         /* --- decoder state --- */
-        uint32_t data; /* current bit accumulator                        */
+        unsigned data; /* current bit accumulator                        */
         int bit;       /* bits available in data                         */
         int EOLcnt;
         int eofReachedCount;
         int eolReachedCount;
         int unexpectedReachedCount;
         cf_fill_fn_t fill; /* run-to-bitmap fill function              */
-        uint32_t *runs;       /* run-length array (alloc'd at setup)      */
-        uint32_t nruns;       /* allocated entries per half               */
-        uint32_t *refruns;    /* reference line runs                      */
-        uint32_t *curruns;    /* current line runs                        */
+        unsigned *runs;       /* run-length array (alloc'd at setup)      */
+        unsigned nruns;       /* allocated entries per half               */
+        unsigned *refruns;    /* reference line runs                      */
+        unsigned *curruns;    /* current line runs                        */
 
         /* --- encoder state --- */
         Ttag tag;               /* current encoding state (1D/2D)        */
@@ -138,7 +137,7 @@ typedef struct cf_ctx_s cf_ctx_t;
  *
  * Returns NULL on allocation failure.  Diagnostics go to stderr.
  */
-cf_ctx_t *cf_init(cf_variant_t variant, uint32_t width, int mode_flags,
+cf_ctx_t *cf_init(cf_variant_t variant, unsigned width, int mode_flags,
                   int fill_order, int maxk);
 
 void cf_free(cf_ctx_t *ctx);
@@ -204,14 +203,14 @@ size_t cfc_bytes_written(const cf_ctx_t *ctx);
 /* ------------------------------------------------------------------ */
 
 int cfd_setup(cf_ctx_t *sp);
-int cfd_pre(cf_ctx_t *sp, uint16_t s);
-int cfd_line_1d(cf_ctx_t *sp, char *buf, ssize_t occ, uint16_t s);
-int cfd_line_2d(cf_ctx_t *sp, char *buf, ssize_t occ, uint16_t s);
-int cfd_line_g4(cf_ctx_t *sp, char *buf, ssize_t occ, uint16_t s);
-int cfc_pre(cf_ctx_t *sp, uint16_t s);
-int cfc_line_g3(cf_ctx_t *sp, const char *bp, ssize_t cc, uint16_t s);
+int cfd_pre(cf_ctx_t *sp, unsigned short s);
+int cfd_line_1d(cf_ctx_t *sp, char *buf, ssize_t occ, unsigned short s);
+int cfd_line_2d(cf_ctx_t *sp, char *buf, ssize_t occ, unsigned short s);
+int cfd_line_g4(cf_ctx_t *sp, char *buf, ssize_t occ, unsigned short s);
+int cfc_pre(cf_ctx_t *sp, unsigned short s);
+int cfc_line_g3(cf_ctx_t *sp, const char *bp, ssize_t cc, unsigned short s);
 int cfc_post_g3(cf_ctx_t *sp);
-int cfc_line_g4(cf_ctx_t *sp, const char *bp, ssize_t cc, uint16_t s);
+int cfc_line_g4(cf_ctx_t *sp, const char *bp, ssize_t cc, unsigned short s);
 int cfc_post_g4(cf_ctx_t *sp);
 
 #endif /* CF_H */

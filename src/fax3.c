@@ -65,13 +65,13 @@
         static const char module[] = mod;                                      \
         int a0;                    /* reference element */                     \
         int lastx = sp->rowpixels; /* last element in row */                   \
-        uint32_t BitAcc;           /* bit accumulator */                       \
+        unsigned BitAcc;           /* bit accumulator */                       \
         int BitsAvail;             /* # valid bits in BitAcc */                \
         int RunLength;             /* length of current run */                 \
         unsigned char *cp;         /* next byte of input data */               \
         unsigned char *ep;         /* end of input data */                     \
-        uint32_t *pa;              /* place to stuff next run */               \
-        uint32_t *thisrun;         /* current row's run array */               \
+        unsigned *pa;              /* place to stuff next run */               \
+        unsigned *thisrun;         /* current row's run array */               \
         int EOLcnt;                /* # EOL codes recognized */                \
         const unsigned char *bitmap =                                          \
             sp->bitmap; /* input data bit reverser */                          \
@@ -80,7 +80,7 @@
 #define DECLARE_STATE_2D(mod)                                                  \
         DECLARE_STATE(mod);                                                    \
         int b1; /* next change on prev line */                                 \
-        uint32_t                                                               \
+        unsigned                                                               \
             *pb /* next run in reference line */ /*                            \
                                                   * Load any state that may be \
                                                   * changed during decoding.   \
@@ -108,7 +108,7 @@
 /*
  * Setup state for decoding a strip.
  */
-int cfd_pre(cf_ctx_t *sp, uint16_t s)
+int cfd_pre(cf_ctx_t *sp, unsigned short s)
 {
 
         (void)s;
@@ -122,7 +122,7 @@ int cfd_pre(cf_ctx_t *sp, uint16_t s)
         sp->curruns = sp->runs;
         if(sp->refruns) { /* init reference line to white */
                 sp->refruns = sp->runs + sp->nruns;
-                sp->refruns[0] = (uint32_t)sp->rowpixels;
+                sp->refruns[0] = (unsigned)sp->rowpixels;
                 sp->refruns[1] = 0;
         }
         sp->line = 0;
@@ -135,7 +135,7 @@ int cfd_pre(cf_ctx_t *sp, uint16_t s)
  * overriding the definitions used by the decoder.
  */
 
-static void cfd_unexpected(const char *module, uint32_t line, uint32_t a0)
+static void cfd_unexpected(const char *module, unsigned line, unsigned a0)
 {
         cf_log(
             CF_LOG_ERROR, module,
@@ -147,7 +147,7 @@ static void cfd_unexpected(const char *module, uint32_t line, uint32_t a0)
                 ++sp->unexpectedReachedCount;                                  \
         } while(0)
 
-static void cfd_extension(const char *module, uint32_t line, uint32_t a0)
+static void cfd_extension(const char *module, unsigned line, unsigned a0)
 {
         cf_log(
             CF_LOG_ERROR, module,
@@ -158,7 +158,7 @@ static void cfd_extension(const char *module, uint32_t line, uint32_t a0)
 #define extension(a0) cfd_extension(module, sp->line, a0)
 
 static void
-cfd_bad_length(const char *module, uint32_t line, uint32_t a0, uint32_t lastx)
+cfd_bad_length(const char *module, unsigned line, unsigned a0, unsigned lastx)
 {
         cf_log(
             CF_LOG_WARNING, module,
@@ -172,7 +172,7 @@ cfd_bad_length(const char *module, uint32_t line, uint32_t a0, uint32_t lastx)
                 ++sp->eolReachedCount;                                         \
         } while(0)
 
-static void cfd_premature_eof(const char *module, uint32_t line, uint32_t a0)
+static void cfd_premature_eof(const char *module, unsigned line, unsigned a0)
 {
         cf_log(
             CF_LOG_WARNING, module,
@@ -184,7 +184,7 @@ static void cfd_premature_eof(const char *module, uint32_t line, uint32_t a0)
                 ++sp->eofReachedCount;                                         \
         } while(0)
 
-static void cfd_try_g3_no_eol(const char *module, uint32_t line, uint32_t a0)
+static void cfd_try_g3_no_eol(const char *module, unsigned line, unsigned a0)
 {
         cf_log(
             CF_LOG_WARNING, module,
@@ -231,7 +231,7 @@ static int CheckReachedCounters(cf_ctx_t *sp, const char *module)
  * @param s number of planes (ignored)
  * @returns 1 for success, -1 in case of error
  */
-int cfd_line_1d(cf_ctx_t *sp, char *buf, ssize_t occ, uint16_t s)
+int cfd_line_1d(cf_ctx_t *sp, char *buf, ssize_t occ, unsigned short s)
 {
         DECLARE_STATE("cfd_line_1d");
         (void)s;
@@ -285,7 +285,7 @@ RETRY_WITHOUT_EOL_1D:
 /*
  * Decode the requested amount of G3 2D-encoded data.
  */
-int cfd_line_2d(cf_ctx_t *sp, char *buf, ssize_t occ, uint16_t s)
+int cfd_line_2d(cf_ctx_t *sp, char *buf, ssize_t occ, unsigned short s)
 {
         DECLARE_STATE_2D("cfd_line_2d");
         int is1D; /* current line is 1d/2d-encoded */
@@ -329,7 +329,7 @@ RETRY_WITHOUT_EOL_2D:
                 if(pa < thisrun + sp->nruns) {
                         SETVALUE(0); /* imaginary change for reference */
                 }
-                SWAP(uint32_t *, sp->curruns, sp->refruns);
+                SWAP(unsigned *, sp->curruns, sp->refruns);
                 buf += sp->rowbytes;
                 occ -= sp->rowbytes;
                 sp->line++;
@@ -347,13 +347,13 @@ RETRY_WITHOUT_EOL_2D:
 /* SWAP is also used by cfd_line_g4 below; #undef SWAP follows that function */
 
 #define FILL(n, cp)                                                            \
-        for(int32_t ifill = 0; ifill < (n); ++ifill) {                         \
+        for(int ifill = 0; ifill < (n); ++ifill) {                         \
                 (cp)[ifill] = 0xff;                                            \
         }                                                                      \
         (cp) += (n);
 
 #define ZERO(n, cp)                                                            \
-        for(int32_t izero = 0; izero < (n); ++izero) {                         \
+        for(int izero = 0; izero < (n); ++izero) {                         \
                 (cp)[izero] = 0;                                               \
         }                                                                      \
         (cp) += (n);
@@ -363,14 +363,14 @@ RETRY_WITHOUT_EOL_2D:
  * runs generated during G3/G4 decoding.
  */
 void cf_fill_runs(
-    char *buf, uint32_t *runs, uint32_t *erun, uint32_t lastx)
+    char *buf, unsigned *runs, unsigned *erun, unsigned lastx)
 {
         static const unsigned char _fillmasks[] = {0x00, 0x80, 0xc0, 0xe0, 0xf0,
                                                    0xf8, 0xfc, 0xfe, 0xff};
         char *cp;
-        uint32_t x, bx, run;
-        int32_t n, nw;
-        int64_t *lp;
+        unsigned x, bx, run;
+        int n, nw;
+        long *lp;
 
         if((erun - runs) & 1)
                 *erun++ = 0;
@@ -378,7 +378,7 @@ void cf_fill_runs(
         for(; runs < erun; runs += 2) {
                 run = runs[0];
                 if(x + run > lastx || run > lastx)
-                        run = runs[0] = (uint32_t)(lastx - x);
+                        run = runs[0] = (unsigned)(lastx - x);
                 if(run) {
                         cp = buf + (x >> 3);
                         bx = x & 7;
@@ -389,19 +389,19 @@ void cf_fill_runs(
                                 }
                                 if((n = run >> 3) !=
                                    0) { /* multiple bytes to fill */
-                                        if((n / sizeof(int64_t)) > 1) {
+                                        if((n / sizeof(long)) > 1) {
                                                 /*
                                                  * Align to int64_tword boundary
                                                  * and fill.
                                                  */
                                                 for(; n &&
-                                                      !isAligned(cp, int64_t);
+                                                      !isAligned(cp, long);
                                                     n--)
                                                         *cp++ = 0x00;
-                                                lp = (int64_t *)cp;
-                                                nw = (int32_t)(n /
-                                                               sizeof(int64_t));
-                                                n -= nw * sizeof(int64_t);
+                                                lp = (long *)cp;
+                                                nw = (int)(n /
+                                                               sizeof(long));
+                                                n -= nw * sizeof(long);
                                                 do {
                                                         *lp++ = 0L;
                                                 } while(--nw);
@@ -429,19 +429,19 @@ void cf_fill_runs(
                                 }
                                 if((n = run >> 3) !=
                                    0) { /* multiple bytes to fill */
-                                        if((n / sizeof(int64_t)) > 1) {
+                                        if((n / sizeof(long)) > 1) {
                                                 /*
-                                                 * Align to int64_t boundary and
+                                                 * Align to long boundary and
                                                  * fill.
                                                  */
                                                 for(; n &&
-                                                      !isAligned(cp, int64_t);
+                                                      !isAligned(cp, long);
                                                     n--)
                                                         *cp++ = 0xff;
-                                                lp = (int64_t *)cp;
-                                                nw = (int32_t)(n /
-                                                               sizeof(int64_t));
-                                                n -= nw * sizeof(int64_t);
+                                                lp = (long *)cp;
+                                                nw = (int)(n /
+                                                               sizeof(long));
+                                                n -= nw * sizeof(long);
                                                 do {
                                                         *lp++ = -1L;
                                                 } while(--nw);
@@ -479,7 +479,7 @@ int cfd_setup(cf_ctx_t *sp)
         static const char module[] = "cfd_setup";
         int needsRefLine;
         ssize_t rowbytes = sp->rowbytes;
-        uint32_t rowpixels = sp->rowpixels;
+        unsigned rowpixels = sp->rowpixels;
 
         needsRefLine =
             ((sp->groupoptions & GROUP3OPT_2DENCODING) || sp->variant == CF_G4);
@@ -489,17 +489,17 @@ int cfd_setup(cf_ctx_t *sp)
 
         sp->nruns = cf_roundup_32(rowpixels + 1, 32);
         if(needsRefLine)
-                sp->nruns = cf_safe_multiply(uint32_t, sp->nruns, 2);
+                sp->nruns = cf_safe_multiply(unsigned, sp->nruns, 2);
 
-        if(sp->nruns == 0 || cf_safe_multiply(uint32_t, sp->nruns, 2) == 0) {
+        if(sp->nruns == 0 || cf_safe_multiply(unsigned, sp->nruns, 2) == 0) {
                 cf_log(
                     CF_LOG_ERROR, module,
                     "Row pixel count overflow (rowpixels %u)",
                     (unsigned)rowpixels);
                 return 0;
         }
-        sp->runs = (uint32_t *)calloc(
-            cf_safe_multiply(uint32_t, sp->nruns, 2), sizeof(uint32_t));
+        sp->runs = (unsigned *)calloc(
+            cf_safe_multiply(unsigned, sp->nruns, 2), sizeof(unsigned));
         if(sp->runs == NULL) {
                 cf_log(CF_LOG_ERROR, module, "Out of memory for run arrays");
                 return 0;
@@ -601,7 +601,7 @@ static int cfc_put_bits(cf_ctx_t *sp, unsigned int bits, unsigned int length)
  * appropriate table that holds the make-up and
  * terminating codes is supplied.
  */
-static int putspan(cf_ctx_t *sp, int32_t span, const tableentry *tab)
+static int putspan(cf_ctx_t *sp, int span, const tableentry *tab)
 {
         unsigned int bit = sp->bit;
         int data = sp->data;
@@ -686,7 +686,7 @@ static int cfc_put_eol(cf_ctx_t *sp)
 /*
  * Reset encoding state at the start of a strip.
  */
-int cfc_pre(cf_ctx_t *sp, uint16_t s)
+int cfc_pre(cf_ctx_t *sp, unsigned short s)
 {
 
         (void)s;
@@ -752,10 +752,10 @@ static const unsigned char oneruns[256] = {
  * table.  The ``base'' of the bit string is supplied
  * along with the start+end bit indices.
  */
-static inline int32_t find0span(const unsigned char *bp, int32_t bs, int32_t be)
+static inline int find0span(const unsigned char *bp, int bs, int be)
 {
-        int32_t bits = be - bs;
-        int32_t n, span;
+        int bits = be - bs;
+        int n, span;
 
         bp += bs >> 3;
         /*
@@ -773,22 +773,22 @@ static inline int32_t find0span(const unsigned char *bp, int32_t bs, int32_t be)
                 bp++;
         } else
                 span = 0;
-        if(bits >= (int32_t)(2 * 8 * sizeof(int64_t))) {
-                const int64_t *lp;
+        if(bits >= (int)(2 * 8 * sizeof(long))) {
+                const long *lp;
                 /*
-                 * Align to int64_t boundary and check int64_t words.
+                 * Align to long boundary and check long words.
                  */
-                while(!isAligned(bp, int64_t)) {
+                while(!isAligned(bp, long)) {
                         if(*bp != 0x00)
                                 return (span + zeroruns[*bp]);
                         span += 8;
                         bits -= 8;
                         bp++;
                 }
-                lp = (const int64_t *)bp;
-                while((bits >= (int32_t)(8 * sizeof(int64_t))) && (0 == *lp)) {
-                        span += 8 * sizeof(int64_t);
-                        bits -= 8 * sizeof(int64_t);
+                lp = (const long *)bp;
+                while((bits >= (int)(8 * sizeof(long))) && (0 == *lp)) {
+                        span += 8 * sizeof(long);
+                        bits -= 8 * sizeof(long);
                         lp++;
                 }
                 bp = (const unsigned char *)lp;
@@ -813,10 +813,10 @@ static inline int32_t find0span(const unsigned char *bp, int32_t bs, int32_t be)
         return (span);
 }
 
-static inline int32_t find1span(const unsigned char *bp, int32_t bs, int32_t be)
+static inline int find1span(const unsigned char *bp, int bs, int be)
 {
-        int32_t bits = be - bs;
-        int32_t n, span;
+        int bits = be - bs;
+        int n, span;
 
         bp += bs >> 3;
         /*
@@ -834,23 +834,23 @@ static inline int32_t find1span(const unsigned char *bp, int32_t bs, int32_t be)
                 bp++;
         } else
                 span = 0;
-        if(bits >= (int32_t)(2 * 8 * sizeof(int64_t))) {
-                const int64_t *lp;
+        if(bits >= (int)(2 * 8 * sizeof(long))) {
+                const long *lp;
                 /*
-                 * Align to int64_t boundary and check int64_t words.
+                 * Align to long boundary and check long words.
                  */
-                while(!isAligned(bp, int64_t)) {
+                while(!isAligned(bp, long)) {
                         if(*bp != 0xff)
                                 return (span + oneruns[*bp]);
                         span += 8;
                         bits -= 8;
                         bp++;
                 }
-                lp = (const int64_t *)bp;
-                while((bits >= (int32_t)(8 * sizeof(int64_t))) &&
-                      (~((uint64_t)0) == (uint64_t)*lp)) {
-                        span += 8 * sizeof(int64_t);
-                        bits -= 8 * sizeof(int64_t);
+                lp = (const long *)bp;
+                while((bits >= (int)(8 * sizeof(long))) &&
+                      (~((unsigned long)0) == (unsigned long)*lp)) {
+                        span += 8 * sizeof(long);
+                        bits -= 8 * sizeof(long);
                         lp++;
                 }
                 bp = (const unsigned char *)lp;
@@ -895,11 +895,11 @@ static inline int32_t find1span(const unsigned char *bp, int32_t bs, int32_t be)
  * a sequence of all-white or all-black spans
  * of pixels encoded with Huffman codes.
  */
-static int cfc_line_1d(cf_ctx_t *sp, const char *bp, uint32_t bits)
+static int cfc_line_1d(cf_ctx_t *sp, const char *bp, unsigned bits)
 {
         const unsigned char *ubp = (const unsigned char *)bp;
-        int32_t span;
-        uint32_t bs = 0;
+        int span;
+        unsigned bs = 0;
 
         for(;;) {
                 span = find0span(ubp, bs, bits); /* white span */
@@ -935,15 +935,15 @@ static const tableentry vcodes[7] = {
  * documentation for the algorithm.
  */
 static int cfc_line_2d(
-    cf_ctx_t *sp, const char *bp, const char *rp, uint32_t bits)
+    cf_ctx_t *sp, const char *bp, const char *rp, unsigned bits)
 {
 #define PIXEL(buf, ix) ((((buf)[(ix) >> 3]) >> (7 - ((ix) & 7))) & 1)
         const unsigned char *ubp = (const unsigned char *)bp;
         const unsigned char *urp = (const unsigned char *)rp;
-        uint32_t a0 = 0;
-        uint32_t a1 = (PIXEL(bp, 0) != 0 ? 0 : finddiff(ubp, 0, bits, 0));
-        uint32_t b1 = (PIXEL(rp, 0) != 0 ? 0 : finddiff(urp, 0, bits, 0));
-        uint32_t a2, b2;
+        unsigned a0 = 0;
+        unsigned a1 = (PIXEL(bp, 0) != 0 ? 0 : finddiff(ubp, 0, bits, 0));
+        unsigned b1 = (PIXEL(rp, 0) != 0 ? 0 : finddiff(urp, 0, bits, 0));
+        unsigned a2, b2;
 
         for(;;) {
                 b2 = finddiff2(urp, b1, bits, PIXEL(rp, b1));
@@ -952,11 +952,11 @@ static int cfc_line_2d(
                          * -fsanitize=undefined,unsigned-integer-overflow */
                         /* although it is correct unless the difference between
                          * both is < 31 bit */
-                        /* int32_t d = b1 - a1; */
-                        int32_t d = (b1 >= a1 && b1 - a1 <= 3U)
-                                        ? (int32_t)(b1 - a1)
+                        /* int d = b1 - a1; */
+                        int d = (b1 >= a1 && b1 - a1 <= 3U)
+                                        ? (int)(b1 - a1)
                                     : (b1 < a1 && a1 - b1 <= 3U)
-                                        ? -(int32_t)(a1 - b1)
+                                        ? -(int)(a1 - b1)
                                         : 0x7FFFFFFF;
                         if(!(-3 <= d && d <= 3)) { /* horizontal mode */
                                 a2 = finddiff2(ubp, a1, bits, PIXEL(bp, a1));
@@ -1001,7 +1001,7 @@ static int cfc_line_2d(
 /*
  * Encode a buffer of pixels.
  */
-int cfc_line_g3(cf_ctx_t *sp, const char *bp, ssize_t cc, uint16_t s)
+int cfc_line_g3(cf_ctx_t *sp, const char *bp, ssize_t cc, unsigned short s)
 {
         static const char module[] = "cfc_line_g3";
         (void)s;
@@ -1055,7 +1055,7 @@ int cfc_post_g3(cf_ctx_t *sp)
 /* Group 4 (T.6) decoder                                               */
 /* ------------------------------------------------------------------ */
 
-int cfd_line_g4(cf_ctx_t *sp, char *buf, ssize_t occ, uint16_t s)
+int cfd_line_g4(cf_ctx_t *sp, char *buf, ssize_t occ, unsigned short s)
 {
         DECLARE_STATE_2D("cfd_line_g4");
         (void)s;
@@ -1080,7 +1080,7 @@ int cfd_line_g4(cf_ctx_t *sp, char *buf, ssize_t occ, uint16_t s)
                         goto EOFG4;
                 (*sp->fill)(buf, thisrun, pa, lastx);
                 SETVALUE(0); /* imaginary change for reference */
-                SWAP(uint32_t *, sp->curruns, sp->refruns);
+                SWAP(unsigned *, sp->curruns, sp->refruns);
                 buf += sp->rowbytes;
                 occ -= sp->rowbytes;
                 sp->line++;
@@ -1102,7 +1102,7 @@ int cfd_line_g4(cf_ctx_t *sp, char *buf, ssize_t occ, uint16_t s)
 /* Group 4 (T.6) encoder                                               */
 /* ------------------------------------------------------------------ */
 
-int cfc_line_g4(cf_ctx_t *sp, const char *bp, ssize_t cc, uint16_t s)
+int cfc_line_g4(cf_ctx_t *sp, const char *bp, ssize_t cc, unsigned short s)
 {
         static const char module[] = "cfc_line_g4";
         (void)s;

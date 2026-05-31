@@ -218,10 +218,10 @@ static void write_header(const struct ccittfax_params_t *p, size_t encoded)
         hdr.fill_order = (unsigned char)p->fill;
         hdr.mode_flags = (unsigned char)(!p->end_of_line  ? (CF_FILE_MODE_NORTC | CF_FILE_MODE_NOEOL) : 0) |
                          (unsigned char)(!p->end_of_block  ? CF_FILE_MODE_NOEOFB : 0);
-        hdr.width      = (uint32_t)p->columns;
-        hdr.height     = (uint32_t)p->rows;
+        hdr.width      = (unsigned)p->columns;
+        hdr.height     = (unsigned)p->rows;
         hdr.maxk       = (unsigned char)p->maxk;
-        hdr.data_bytes = (uint32_t)encoded;
+        hdr.data_bytes = (unsigned)encoded;
 
         cf_file_hdr_write(buf, &hdr);
 
