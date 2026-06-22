@@ -3,7 +3,7 @@
 A small, dependency-free C library for **CCITT Group 3 / Group 4 fax
 compression** — the bitonal codec used by fax machines, TIFF, and PDF.
 
-The encode/decode core is the CCITTFAX implementation carved out of
+The encode/decode core is the CCITT fax implementation carved out of
 [libtiff](http://www.libtiff.org) (Sam Leffler / Silicon Graphics), lifted out
 of the TIFF container machinery and wrapped behind a tiny buffer-in /
 buffer-out API. It compresses and decompresses raw 1-bit-per-pixel raster data;
@@ -13,9 +13,9 @@ it does not read or write TIFF files.
 
 | Variant                    | Standard      | Description                         |
 | -------------------------- | ------------- | ----------------------------------- |
-| `CCITTFAX_VARIANT_G3_1D`   | ITU-T T.4 1D  | Group 3, one-dimensional            |
-| `CCITTFAX_VARIANT_G3_2D`   | ITU-T T.4 2D  | Group 3, two-dimensional (K factor) |
-| `CCITTFAX_VARIANT_G4`      | ITU-T T.6     | Group 4, MMR (best ratio)           |
+| `FAXTIFF_VARIANT_G3_1D`   | ITU-T T.4 1D  | Group 3, one-dimensional            |
+| `FAXTIFF_VARIANT_G3_2D`   | ITU-T T.4 2D  | Group 3, two-dimensional (K factor) |
+| `FAXTIFF_VARIANT_G4`      | ITU-T T.6     | Group 4, MMR (best ratio)           |
 
 ## Building
 
@@ -46,26 +46,25 @@ So a full raster is `rows * ceil(columns / 8)` bytes.
 
 ## API
 
-The public surface is one header — `<ccittfax/ccittfax.h>` — and three
-functions. (The API names are `ccittfax_*` for historical reasons; the library
-artifact is `libfaxtiff`.)
+The public surface is one header — `<libfaxtiff/libfaxtiff.h>` — and three
+functions, all prefixed `faxtiff_*`.
 
 ### Parameters
 
 ```c
-struct ccittfax_params_t {
-    ccittfax_variant_t  variant;       /* G3_1D | G3_2D | G4         (required) */
+struct faxtiff_params_t {
+    faxtiff_variant_t  variant;       /* G3_1D | G3_2D | G4         (required) */
     int                 columns;       /* image width in pixels      (required) */
     int                 rows;          /* image height in rows       (required) */
-    ccittfax_fill_t     fill;          /* MSB2LSB (default) | LSB2MSB           */
+    faxtiff_fill_t     fill;          /* MSB2LSB (default) | LSB2MSB           */
     int                 maxk;          /* G3_2D K factor: 2 or 4; else ignored  */
     int                 end_of_line;   /* emit/expect EOL per row (G3)          */
     int                 end_of_block;  /* emit/expect RTC (G3) / EOFB (G4)      */
 };
 ```
 
-`fill` selects the bit order of the *compressed* stream (`CCITTFAX_FILL_MSB2LSB`
-is the usual default). `maxk` is consulted only for `CCITTFAX_VARIANT_G3_2D`
+`fill` selects the bit order of the *compressed* stream (`FAXTIFF_FILL_MSB2LSB`
+is the usual default). `maxk` is consulted only for `FAXTIFF_VARIANT_G3_2D`
 (use `2` for ≤200 lpi, `4` for higher); pass `2` otherwise. The same parameters
 must be supplied to decode that were used to encode — the compressed stream does
 **not** carry its own geometry, so you must transmit it out of band (that is
@@ -74,14 +73,14 @@ exactly what the `.cfax` container header in `utils/` does).
 ### Result buffer
 
 ```c
-struct ccittfax_buffer_t {
+struct faxtiff_buffer_t {
     char    *buf;   /* heap-allocated data                       */
     size_t   cap;   /* allocated capacity of buf                 */
     size_t   len;   /* meaningful bytes written into buf         */
 };
 ```
 
-Both calls return a freshly allocated `ccittfax_buffer_t *`, or `NULL` on
+Both calls return a freshly allocated `faxtiff_buffer_t *`, or `NULL` on
 failure. **The caller owns it** and frees it in two steps:
 
 ```c
@@ -92,18 +91,18 @@ free(out);
 ### Functions
 
 ```c
-const char *ccittfax_version(void);
+const char *faxtiff_version(void);
 
-struct ccittfax_buffer_t *
-ccittfax_encode(const char *src, const struct ccittfax_params_t *params);
+struct faxtiff_buffer_t *
+faxtiff_encode(const char *src, const struct faxtiff_params_t *params);
 
-struct ccittfax_buffer_t *
-ccittfax_decode(const char *src, size_t srclen,
-                const struct ccittfax_params_t *params);
+struct faxtiff_buffer_t *
+faxtiff_decode(const char *src, size_t srclen,
+                const struct faxtiff_params_t *params);
 ```
 
-For `ccittfax_encode`, `out->len` is the compressed byte count. For
-`ccittfax_decode`, `out->len` is `rows * ceil(columns / 8)` of unpacked raster.
+For `faxtiff_encode`, `out->len` is the compressed byte count. For
+`faxtiff_decode`, `out->len` is `rows * ceil(columns / 8)` of unpacked raster.
 
 ## Example: encoding
 
@@ -111,19 +110,19 @@ Given `width` × `height` pixels already in the 1bpp MSB-first layout described
 above (here as `const char *pixels`):
 
 ```c
-#include <ccittfax/ccittfax.h>
+#include <libfaxtiff/libfaxtiff.h>
 
-struct ccittfax_params_t p = {
-    .variant      = CCITTFAX_VARIANT_G4,     /* MMR — best compression */
+struct faxtiff_params_t p = {
+    .variant      = FAXTIFF_VARIANT_G4,     /* MMR — best compression */
     .columns      = width,
     .rows         = height,
-    .fill         = CCITTFAX_FILL_MSB2LSB,
+    .fill         = FAXTIFF_FILL_MSB2LSB,
     .maxk         = 2,                       /* only consulted for G3_2D */
     .end_of_line  = 0,
     .end_of_block = 0,
 };
 
-struct ccittfax_buffer_t *enc = ccittfax_encode(pixels, &p);
+struct faxtiff_buffer_t *enc = faxtiff_encode(pixels, &p);
 if (!enc) {
     /* bad parameters or out of memory */
     return -1;
@@ -142,19 +141,19 @@ Given a compressed stream in `enc` / `enclen`, plus the geometry it was encoded
 with (carried alongside the data — see the `.cfax` header `cfd` reads):
 
 ```c
-#include <ccittfax/ccittfax.h>
+#include <libfaxtiff/libfaxtiff.h>
 
-struct ccittfax_params_t p = {
-    .variant      = CCITTFAX_VARIANT_G4,
+struct faxtiff_params_t p = {
+    .variant      = FAXTIFF_VARIANT_G4,
     .columns      = width,                   /* must match the encoder */
     .rows         = height,
-    .fill         = CCITTFAX_FILL_MSB2LSB,
+    .fill         = FAXTIFF_FILL_MSB2LSB,
     .maxk         = 2,
     .end_of_line  = 0,
     .end_of_block = 0,
 };
 
-struct ccittfax_buffer_t *raw = ccittfax_decode(enc, enclen, &p);
+struct faxtiff_buffer_t *raw = faxtiff_decode(enc, enclen, &p);
 if (!raw) {
     /* corrupt stream, geometry mismatch, or out of memory */
     return -1;

@@ -1,12 +1,12 @@
-#+TITLE: Remove TIFF-isms from libccittfax
+#+TITLE: Remove TIFF-isms from libfaxtiff
 #+AUTHOR: Project Prompt
 #+STARTUP: overview
 
-* libccittfax Refactoring: Replace Buffer Types with char / const char
+* libfaxtiff Refactoring: Replace Buffer Types with char / const char
 
 ** Objective
 
-Refactor libccittfax so that all buffer-oriented APIs and data structures use plain C character pointers:
+Refactor libfaxtiff so that all buffer-oriented APIs and data structures use plain C character pointers:
 
 * Mutable buffers use =char *=
 * Immutable buffers use =const char *=
@@ -170,4 +170,4 @@ After completion:
 * =uint8_t= is eliminated.
 * =unsigned char= remains only where byte arithmetic is performed.
 * Bit operations use explicit local casts.
-* Downstream users no longer need pervasive pointer-sign casts when interacting with libccittfax.
+* Downstream users no longer need pervasive pointer-sign casts when interacting with libfaxtiff.

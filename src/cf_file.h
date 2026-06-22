@@ -53,12 +53,12 @@
 #define CF_FILE_OFF_DATA_BYTES 20
 #define CF_FILE_HDR_SIZE      24
 
-/* Maps to cf_variant_t / ccittfax_variant_t */
+/* Maps to cf_variant_t / faxtiff_variant_t */
 #define CF_FILE_G3_1D 0
 #define CF_FILE_G3_2D 1
 #define CF_FILE_G4    2
 
-/* Maps to CF_FILL_* / ccittfax_fill_t */
+/* Maps to CF_FILL_* / faxtiff_fill_t */
 #define CF_FILE_FILL_MSB2LSB 1
 #define CF_FILE_FILL_LSB2MSB 2
 

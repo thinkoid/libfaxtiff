@@ -1,7 +1,7 @@
 /* -*- mode: c; -*- */
 
-#ifndef LIBCCITTFAX_TEST_TEST_H
-#define LIBCCITTFAX_TEST_TEST_H
+#ifndef LIBFAXTIFF_TEST_TEST_H
+#define LIBFAXTIFF_TEST_TEST_H
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -102,4 +102,4 @@ dump_buffer(const char *buf, size_t n)
         printf("\n## \n");
 }
 
-#endif /* LIBCCITTFAX_TEST_TEST_H */
+#endif /* LIBFAXTIFF_TEST_TEST_H */

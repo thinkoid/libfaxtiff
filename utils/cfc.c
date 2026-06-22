@@ -34,7 +34,7 @@
 #include "stb_image.h"
 #pragma GCC diagnostic pop
 
-#include <ccittfax/ccittfax.h>
+#include <libfaxtiff/libfaxtiff.h>
 #include "cf_file.h"
 
 /* ------------------------------------------------------------------ */
@@ -77,7 +77,7 @@ static void usage(void)
 /* ------------------------------------------------------------------ */
 
 typedef struct {
-        struct ccittfax_params_t p;
+        struct faxtiff_params_t p;
         const char        *input;
 } args_t;
 
@@ -85,8 +85,8 @@ static args_t parse_args(int argc, char **argv)
 {
         args_t a = {
             .p = {
-                .variant      = CCITTFAX_VARIANT_G4,
-                .fill         = CCITTFAX_FILL_MSB2LSB,
+                .variant      = FAXTIFF_VARIANT_G4,
+                .fill         = FAXTIFF_FILL_MSB2LSB,
                 .maxk         = 2,
                 .end_of_line  = 0,
                 .end_of_block = 0,
@@ -98,17 +98,17 @@ static args_t parse_args(int argc, char **argv)
         while ((opt = getopt(argc, argv, "v:f:k:e")) != -1) {
                 switch (opt) {
                 case 'v':
-                        if      (0 == strcmp(optarg, "g3_1d")) a.p.variant = CCITTFAX_VARIANT_G3_1D;
-                        else if (0 == strcmp(optarg, "g3_2d")) a.p.variant = CCITTFAX_VARIANT_G3_2D;
-                        else if (0 == strcmp(optarg, "g4"))    a.p.variant = CCITTFAX_VARIANT_G4;
+                        if      (0 == strcmp(optarg, "g3_1d")) a.p.variant = FAXTIFF_VARIANT_G3_1D;
+                        else if (0 == strcmp(optarg, "g3_2d")) a.p.variant = FAXTIFF_VARIANT_G3_2D;
+                        else if (0 == strcmp(optarg, "g4"))    a.p.variant = FAXTIFF_VARIANT_G4;
                         else {
                                 fprintf(stderr, "cfc: unknown variant '%s'\n", optarg);
                                 usage();
                         }
                         break;
                 case 'f':
-                        if      (0 == strcmp(optarg, "msb")) a.p.fill = CCITTFAX_FILL_MSB2LSB;
-                        else if (0 == strcmp(optarg, "lsb")) a.p.fill = CCITTFAX_FILL_LSB2MSB;
+                        if      (0 == strcmp(optarg, "msb")) a.p.fill = FAXTIFF_FILL_MSB2LSB;
+                        else if (0 == strcmp(optarg, "lsb")) a.p.fill = FAXTIFF_FILL_LSB2MSB;
                         else {
                                 fprintf(stderr, "cfc: unknown fill order '%s'\n", optarg);
                                 usage();
@@ -208,7 +208,7 @@ static unsigned char *to_1bpp(const unsigned char *grey, int w, int h)
 /* Header output                                                        */
 /* ------------------------------------------------------------------ */
 
-static void write_header(const struct ccittfax_params_t *p, size_t encoded)
+static void write_header(const struct faxtiff_params_t *p, size_t encoded)
 {
         cf_file_hdr_t hdr;
         cf_file_hdr_buf_t buf;
@@ -250,7 +250,7 @@ int main(int argc, char **argv)
         a.p.columns = width;
         a.p.rows    = height;
 
-        struct ccittfax_buffer_t *out = ccittfax_encode((const char *)img, &a.p);
+        struct faxtiff_buffer_t *out = faxtiff_encode((const char *)img, &a.p);
         free(img);
 
         if (0 == out)

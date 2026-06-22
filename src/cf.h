@@ -18,26 +18,26 @@
 
 #include <stddef.h>
 
-#include <ccittfax/ccittfax.h>
+#include <libfaxtiff/libfaxtiff.h>
 
 #include "fax3.h" /* ssize_t, cf_fill_fn_t, cf_tab_ent_t */
 
 /* ------------------------------------------------------------------ */
 /* Public-API aliases                                                  */
 /*                                                                     */
-/* cf_variant_t and cf_fill_t mirror the public ccittfax_* types so   */
+/* cf_variant_t and cf_fill_t mirror the public faxtiff_* types so   */
 /* that internal code need not spell out the full public names.        */
 /* ------------------------------------------------------------------ */
 
-typedef ccittfax_variant_t cf_variant_t;
-typedef ccittfax_fill_t    cf_fill_t;
+typedef faxtiff_variant_t cf_variant_t;
+typedef faxtiff_fill_t    cf_fill_t;
 
-#define CF_G3_1D CCITTFAX_VARIANT_G3_1D
-#define CF_G3_2D CCITTFAX_VARIANT_G3_2D
-#define CF_G4    CCITTFAX_VARIANT_G4
+#define CF_G3_1D FAXTIFF_VARIANT_G3_1D
+#define CF_G3_2D FAXTIFF_VARIANT_G3_2D
+#define CF_G4    FAXTIFF_VARIANT_G4
 
-#define CF_FILL_MSB2LSB CCITTFAX_FILL_MSB2LSB
-#define CF_FILL_LSB2MSB CCITTFAX_FILL_LSB2MSB
+#define CF_FILL_MSB2LSB FAXTIFF_FILL_MSB2LSB
+#define CF_FILL_LSB2MSB FAXTIFF_FILL_LSB2MSB
 
 /* ------------------------------------------------------------------ */
 /* Mode flags (internal bitfield)                                      */

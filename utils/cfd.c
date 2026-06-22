@@ -19,7 +19,7 @@
 #include <string.h>
 #include <unistd.h>
 
-#include <ccittfax/ccittfax.h>
+#include <libfaxtiff/libfaxtiff.h>
 #include "cf_file.h"
 
 /* ------------------------------------------------------------------ */
@@ -121,17 +121,17 @@ int main(int argc, char **argv)
         if (fin != stdin) fclose(fin);
 
         /* Build params from header */
-        struct ccittfax_params_t p = {
-            .variant      = (ccittfax_variant_t)hdr.variant,
+        struct faxtiff_params_t p = {
+            .variant      = (faxtiff_variant_t)hdr.variant,
             .columns      = (int)hdr.width,
             .rows         = (int)hdr.height,
-            .fill         = (ccittfax_fill_t)hdr.fill_order,
+            .fill         = (faxtiff_fill_t)hdr.fill_order,
             .maxk         = hdr.maxk ? hdr.maxk : 2,
             .end_of_line  = !(hdr.mode_flags & CF_FILE_MODE_NOEOL),
             .end_of_block = !(hdr.mode_flags & CF_FILE_MODE_NOEOFB),
         };
 
-        struct ccittfax_buffer_t *out = ccittfax_decode((const char *)enc, hdr.data_bytes, &p);
+        struct faxtiff_buffer_t *out = faxtiff_decode((const char *)enc, hdr.data_bytes, &p);
         free(enc);
 
         if (0 == out)
