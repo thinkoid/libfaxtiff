@@ -59,16 +59,16 @@ const char *
 Examples:
 
 #+begin_src c
-int ccitt_encode(
-const char *src,
-size_t len,
-char *dst);
+struct faxtiff_buffer_t *
+faxtiff_encode(const char *src, const struct faxtiff_params_t *params);
 
-int ccitt_decode(
-const char *src,
-size_t len,
-char *dst);
+struct faxtiff_buffer_t *
+faxtiff_decode(const char *src, size_t srclen,
+               const struct faxtiff_params_t *params);
 #+end_src
+
+The input side already uses =const char *=; the remaining work is on the
+internal libtiff-derived layer (fax3 / t4) and the =uint8_t= policy below.
 
 *** Internal Structures
 
