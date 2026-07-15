@@ -131,7 +131,7 @@ int main(int argc, char **argv)
             .end_of_block = !(hdr.mode_flags & CF_FILE_MODE_NOEOFB),
         };
 
-        struct faxtiff_buffer_t *out = faxtiff_decode((const char *)enc, hdr.data_bytes, &p);
+        struct faxtiff_buffer_t *out = faxtiff_decode(enc, hdr.data_bytes, &p);
         free(enc);
 
         if (0 == out)

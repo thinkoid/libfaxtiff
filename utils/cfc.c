@@ -89,7 +89,7 @@ static args_t parse_args(int argc, char **argv)
                 .fill         = FAXTIFF_FILL_MSB2LSB,
                 .maxk         = 2,
                 .end_of_line  = 0,
-                .end_of_block = 0,
+                .end_of_block = 1,    /* RTC/EOFB; required for G4 */
             },
             .input = 0,
         };
@@ -122,8 +122,7 @@ static args_t parse_args(int argc, char **argv)
                         }
                         break;
                 case 'e':
-                        a.p.end_of_line  = 1;
-                        a.p.end_of_block = 1;
+                        a.p.end_of_line = 1;
                         break;
                 default:
                         usage();
@@ -133,6 +132,13 @@ static args_t parse_args(int argc, char **argv)
         if (optind >= argc)
                 usage();
         a.input = argv[optind];
+
+        /* T.4 2D carries the per-row 1D/2D tag bit on the EOL code; without
+         * EOLs the stream does not survive a decode round-trip. */
+        if (a.p.variant == FAXTIFF_VARIANT_G3_2D && !a.p.end_of_line) {
+                fprintf(stderr, "cfc: g3_2d requires EOL codes; enabling -e\n");
+                a.p.end_of_line = 1;
+        }
         return a;
 }
 
@@ -171,10 +177,11 @@ static char *read_file(const char *path, size_t *len)
 /* BMP loading and 8bpp -> 1bpp conversion                            */
 /* ------------------------------------------------------------------ */
 
-static unsigned char *load_bmp(const unsigned char *buf, size_t len, int *w, int *h)
+static unsigned char *load_bmp(const char *buf, size_t len, int *w, int *h)
 {
         int unused;
-        unsigned char *img = stbi_load_from_memory(buf, (int)len, w, h, &unused, STBI_grey);
+        unsigned char *img = stbi_load_from_memory(
+            (const unsigned char *)buf, (int)len, w, h, &unused, STBI_grey);
         if (0 == img)
                 die2("failed to load BMP", stbi_failure_reason());
 
@@ -187,15 +194,15 @@ static unsigned char *load_bmp(const unsigned char *buf, size_t len, int *w, int
         return img;
 }
 
-static unsigned char *to_1bpp(const unsigned char *grey, int w, int h)
+static char *to_1bpp(const unsigned char *grey, int w, int h)
 {
         size_t rb = (size_t)((w + 7) / 8);
-        unsigned char *dst = calloc(1, rb * (size_t)h);
+        char *dst = calloc(1, rb * (size_t)h);
         if (0 == dst) die("out of memory in to_1bpp");
 
         for (int row = 0; row < h; row++) {
                 const unsigned char *src = grey + row * w;
-                unsigned char *out = dst + row * rb;
+                unsigned char *out = (unsigned char *)(dst + row * rb);
                 for (int col = 0; col < w; col++) {
                         if (src[col] == 0x00)
                                 out[col >> 3] |= (unsigned char)(0x80 >> (col & 7));
@@ -241,16 +248,16 @@ int main(int argc, char **argv)
         char *filebuf = read_file(a.input, &filelen);
 
         int width, height;
-        unsigned char *grey = load_bmp((const unsigned char *)filebuf, filelen, &width, &height);
+        unsigned char *grey = load_bmp(filebuf, filelen, &width, &height);
         free(filebuf);
 
-        unsigned char *img = to_1bpp(grey, width, height);
+        char *img = to_1bpp(grey, width, height);
         stbi_image_free(grey);
 
         a.p.columns = width;
         a.p.rows    = height;
 
-        struct faxtiff_buffer_t *out = faxtiff_encode((const char *)img, &a.p);
+        struct faxtiff_buffer_t *out = faxtiff_encode(img, &a.p);
         free(img);
 
         if (0 == out)
