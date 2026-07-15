@@ -281,6 +281,12 @@ faxtiff_version(void)
  * exhausts the input buffer mid-row and returns an error.  A row-count
  * termination strategy would require rewriting the decoder's inner loop;
  * end_of_block=0 is therefore unsupported for G4.
+ *
+ * G3 2D (T.4 2D) requires end_of_line=1.  The 1D/2D decision for each row
+ * is carried in the tag bit following the EOL code; without EOLs there is
+ * no tag bit, the decoder misreads the row modes, and the stream decodes
+ * to wrong pixels with no error -- silent corruption, worse than the G4
+ * failure above.  end_of_line=0 is therefore unsupported for G3 2D.
  */
 static int
 validate_params(const struct faxtiff_params_t *p)
@@ -297,6 +303,12 @@ validate_params(const struct faxtiff_params_t *p)
                 fprintf(stderr,
                     "faxtiff: end_of_block=0 is not supported for G4 "
                     "(the decoder requires EOFB to terminate cleanly)\n");
+                return 0;
+        }
+        if(p->variant == FAXTIFF_VARIANT_G3_2D && !p->end_of_line) {
+                fprintf(stderr,
+                    "faxtiff: end_of_line=0 is not supported for G3 2D "
+                    "(the per-row 1D/2D tag bit rides on the EOL code)\n");
                 return 0;
         }
         return 1;

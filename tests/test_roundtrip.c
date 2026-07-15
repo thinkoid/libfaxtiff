@@ -281,6 +281,26 @@ test_g4_end_of_block_0_rejected(struct test_t *t)
         free(img);
 }
 
+static void
+test_g3_2d_end_of_line_0_rejected(struct test_t *t)
+{
+        NOTE(("test_g3_2d_end_of_line_0_rejected"));
+        /* Without EOLs there is no per-row tag bit: the stream decodes to
+         * wrong pixels with no error.  Both directions must reject it. */
+        struct faxtiff_params_t p = make_params(FAXTIFF_VARIANT_G3_2D, 64, 4, 0, 0, FAXTIFF_FILL_MSB2LSB, 2);
+        char *img = make_image(p.columns, p.rows, 0);
+
+        struct faxtiff_buffer_t *enc = faxtiff_encode(img, &p);
+        TEST(t, enc == 0, "G3_2D end_of_line=0 rejected by encode");
+        if (enc) { free(enc->buf); free(enc); }
+
+        struct faxtiff_buffer_t *dec = faxtiff_decode(img, rowbytes(p.columns) * (size_t)p.rows, &p);
+        TEST(t, dec == 0, "G3_2D end_of_line=0 rejected by decode");
+        if (dec) { free(dec->buf); free(dec); }
+
+        free(img);
+}
+
 /* ------------------------------------------------------------------ */
 /* main                                                                */
 /* ------------------------------------------------------------------ */
@@ -314,6 +334,7 @@ main(void)
 
         STEP(("invalid params"));
         test_g4_end_of_block_0_rejected(&t);
+        test_g3_2d_end_of_line_0_rejected(&t);
 
         return t.failed ? 1 : 0;
 }
