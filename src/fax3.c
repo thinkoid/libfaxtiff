@@ -68,8 +68,8 @@
         unsigned BitAcc;           /* bit accumulator */                       \
         int BitsAvail;             /* # valid bits in BitAcc */                \
         int RunLength;             /* length of current run */                 \
-        unsigned char *cp;         /* next byte of input data */               \
-        unsigned char *ep;         /* end of input data */                     \
+        char *cp;                  /* next byte of input data */               \
+        char *ep;                  /* end of input data */                     \
         unsigned *pa;              /* place to stuff next run */               \
         unsigned *thisrun;         /* current row's run array */               \
         int EOLcnt;                /* # EOL codes recognized */                \
@@ -90,7 +90,7 @@
                 BitAcc = sp->data;                                             \
                 BitsAvail = sp->bit;                                           \
                 EOLcnt = sp->EOLcnt;                                           \
-                cp = (unsigned char *)sp->rawcp;                               \
+                cp = sp->rawcp;                                                \
                 ep = cp + sp->rawcc;                                           \
         } while(0)
 /*
@@ -101,8 +101,8 @@
                 sp->bit = BitsAvail;                                           \
                 sp->data = BitAcc;                                             \
                 sp->EOLcnt = EOLcnt;                                           \
-                sp->rawcc -= (ssize_t)(cp - (unsigned char *)sp->rawcp);       \
-                sp->rawcp = (char *)cp;                                        \
+                sp->rawcc -= (ssize_t)(cp - sp->rawcp);                        \
+                sp->rawcp = cp;                                                \
         } while(0)
 
 /*
@@ -453,10 +453,9 @@ void cf_fill_runs(
                                 /* Explicit 0xff masking to make icc
                                  * -check=conversions happy */
                                 if(run)
-                                        cp[0] = (unsigned char)((cp[0] |
-                                                                 (0xff00 >>
-                                                                  run)) &
-                                                                0xff);
+                                        cp[0] = (char)((cp[0] |
+                                                        (0xff00 >> run)) &
+                                                       0xff);
                         } else
                                 cp[0] |= _fillmasks[run] >> bx;
                         x += runs[1];
@@ -530,7 +529,7 @@ int cfd_setup(cf_ctx_t *sp)
         {                                                                      \
                 if((sp_arg)->rawcc <= 0)                                       \
                         return 0; /* output buffer full */                     \
-                *(sp_arg)->rawcp++ = (unsigned char)(sp2)->data;               \
+                *(sp_arg)->rawcp++ = (char)(sp2)->data;                        \
                 (sp_arg)->rawcc--;                                             \
                 (sp2)->data = 0, (sp2)->bit = 8;                               \
         }
@@ -538,7 +537,7 @@ int cfd_setup(cf_ctx_t *sp)
         {                                                                      \
                 if((sp_arg)->rawcc <= 0)                                       \
                         return 0; /* output buffer full */                     \
-                *(sp_arg)->rawcp++ = (unsigned char)data;                      \
+                *(sp_arg)->rawcp++ = (char)data;                               \
                 (sp_arg)->rawcc--;                                             \
                 data = 0, bit = 8;                                             \
         }
@@ -752,7 +751,7 @@ static const unsigned char oneruns[256] = {
  * table.  The ``base'' of the bit string is supplied
  * along with the start+end bit indices.
  */
-static inline int find0span(const unsigned char *bp, int bs, int be)
+static inline int find0span(const char *bp, int bs, int be)
 {
         int bits = be - bs;
         int n, span;
@@ -762,7 +761,7 @@ static inline int find0span(const unsigned char *bp, int bs, int be)
          * Check partial byte on lhs.
          */
         if(bits > 0 && (n = (bs & 7)) != 0) {
-                span = zeroruns[(*bp << n) & 0xff];
+                span = zeroruns[((unsigned char)*bp << n) & 0xff];
                 if(span > 8 - n) /* table value too generous */
                         span = 8 - n;
                 if(span > bits) /* constrain span to bit range */
@@ -780,7 +779,7 @@ static inline int find0span(const unsigned char *bp, int bs, int be)
                  */
                 while(!isAligned(bp, long)) {
                         if(*bp != 0x00)
-                                return (span + zeroruns[*bp]);
+                                return (span + zeroruns[(unsigned char)*bp]);
                         span += 8;
                         bits -= 8;
                         bp++;
@@ -791,14 +790,14 @@ static inline int find0span(const unsigned char *bp, int bs, int be)
                         bits -= 8 * sizeof(long);
                         lp++;
                 }
-                bp = (const unsigned char *)lp;
+                bp = (const char *)lp;
         }
         /*
          * Scan full bytes for all 0's.
          */
         while(bits >= 8) {
                 if(*bp != 0x00) /* end of run */
-                        return (span + zeroruns[*bp]);
+                        return (span + zeroruns[(unsigned char)*bp]);
                 span += 8;
                 bits -= 8;
                 bp++;
@@ -807,13 +806,13 @@ static inline int find0span(const unsigned char *bp, int bs, int be)
          * Check partial byte on rhs.
          */
         if(bits > 0) {
-                n = zeroruns[*bp];
+                n = zeroruns[(unsigned char)*bp];
                 span += (n > bits ? bits : n);
         }
         return (span);
 }
 
-static inline int find1span(const unsigned char *bp, int bs, int be)
+static inline int find1span(const char *bp, int bs, int be)
 {
         int bits = be - bs;
         int n, span;
@@ -823,7 +822,7 @@ static inline int find1span(const unsigned char *bp, int bs, int be)
          * Check partial byte on lhs.
          */
         if(bits > 0 && (n = (bs & 7)) != 0) {
-                span = oneruns[(*bp << n) & 0xff];
+                span = oneruns[((unsigned char)*bp << n) & 0xff];
                 if(span > 8 - n) /* table value too generous */
                         span = 8 - n;
                 if(span > bits) /* constrain span to bit range */
@@ -840,8 +839,8 @@ static inline int find1span(const unsigned char *bp, int bs, int be)
                  * Align to long boundary and check long words.
                  */
                 while(!isAligned(bp, long)) {
-                        if(*bp != 0xff)
-                                return (span + oneruns[*bp]);
+                        if((unsigned char)*bp != 0xff)
+                                return (span + oneruns[(unsigned char)*bp]);
                         span += 8;
                         bits -= 8;
                         bp++;
@@ -853,14 +852,14 @@ static inline int find1span(const unsigned char *bp, int bs, int be)
                         bits -= 8 * sizeof(long);
                         lp++;
                 }
-                bp = (const unsigned char *)lp;
+                bp = (const char *)lp;
         }
         /*
          * Scan full bytes for all 1's.
          */
         while(bits >= 8) {
-                if(*bp != 0xff) /* end of run */
-                        return (span + oneruns[*bp]);
+                if((unsigned char)*bp != 0xff) /* end of run */
+                        return (span + oneruns[(unsigned char)*bp]);
                 span += 8;
                 bits -= 8;
                 bp++;
@@ -869,7 +868,7 @@ static inline int find1span(const unsigned char *bp, int bs, int be)
          * Check partial byte on rhs.
          */
         if(bits > 0) {
-                n = oneruns[*bp];
+                n = oneruns[(unsigned char)*bp];
                 span += (n > bits ? bits : n);
         }
         return (span);
@@ -897,18 +896,17 @@ static inline int find1span(const unsigned char *bp, int bs, int be)
  */
 static int cfc_line_1d(cf_ctx_t *sp, const char *bp, unsigned bits)
 {
-        const unsigned char *ubp = (const unsigned char *)bp;
         int span;
         unsigned bs = 0;
 
         for(;;) {
-                span = find0span(ubp, bs, bits); /* white span */
+                span = find0span(bp, bs, bits); /* white span */
                 if(!putspan(sp, span, cf_white_codes))
                         return 0;
                 bs += span;
                 if(bs >= bits)
                         break;
-                span = find1span(ubp, bs, bits); /* black span */
+                span = find1span(bp, bs, bits); /* black span */
                 if(!putspan(sp, span, cf_black_codes))
                         return 0;
                 bs += span;
@@ -937,16 +935,15 @@ static const tableentry vcodes[7] = {
 static int cfc_line_2d(
     cf_ctx_t *sp, const char *bp, const char *rp, unsigned bits)
 {
-#define PIXEL(buf, ix) ((((buf)[(ix) >> 3]) >> (7 - ((ix) & 7))) & 1)
-        const unsigned char *ubp = (const unsigned char *)bp;
-        const unsigned char *urp = (const unsigned char *)rp;
+#define PIXEL(buf, ix)                                                         \
+        ((((unsigned char)(buf)[(ix) >> 3]) >> (7 - ((ix) & 7))) & 1)
         unsigned a0 = 0;
-        unsigned a1 = (PIXEL(bp, 0) != 0 ? 0 : finddiff(ubp, 0, bits, 0));
-        unsigned b1 = (PIXEL(rp, 0) != 0 ? 0 : finddiff(urp, 0, bits, 0));
+        unsigned a1 = (PIXEL(bp, 0) != 0 ? 0 : finddiff(bp, 0, bits, 0));
+        unsigned b1 = (PIXEL(rp, 0) != 0 ? 0 : finddiff(rp, 0, bits, 0));
         unsigned a2, b2;
 
         for(;;) {
-                b2 = finddiff2(urp, b1, bits, PIXEL(rp, b1));
+                b2 = finddiff2(rp, b1, bits, PIXEL(rp, b1));
                 if(b2 >= a1) {
                         /* Naive computation triggers
                          * -fsanitize=undefined,unsigned-integer-overflow */
@@ -959,7 +956,7 @@ static int cfc_line_2d(
                                         ? -(int)(a1 - b1)
                                         : 0x7FFFFFFF;
                         if(!(-3 <= d && d <= 3)) { /* horizontal mode */
-                                a2 = finddiff2(ubp, a1, bits, PIXEL(bp, a1));
+                                a2 = finddiff2(bp, a1, bits, PIXEL(bp, a1));
                                 if(!putcode(sp, &horizcode))
                                         return 0;
                                 if(a0 + a1 == 0 || PIXEL(bp, a0) == 0) {
@@ -990,9 +987,9 @@ static int cfc_line_2d(
                 }
                 if(a0 >= bits)
                         break;
-                a1 = finddiff(ubp, a0, bits, PIXEL(bp, a0));
-                b1 = finddiff(urp, a0, bits, !PIXEL(bp, a0));
-                b1 = finddiff(urp, b1, bits, PIXEL(bp, a0));
+                a1 = finddiff(bp, a0, bits, PIXEL(bp, a0));
+                b1 = finddiff(rp, a0, bits, !PIXEL(bp, a0));
+                b1 = finddiff(rp, b1, bits, PIXEL(bp, a0));
         }
         return (1);
 #undef PIXEL

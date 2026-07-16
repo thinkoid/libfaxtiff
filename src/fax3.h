@@ -80,7 +80,7 @@
  * The routine must have the type signature given below;
  * for example:
  *
- * fillruns(unsigned char* buf, unsigned* runs, unsigned* erun, unsigned lastx)
+ * fillruns(char* buf, unsigned* runs, unsigned* erun, unsigned lastx)
  *
  * where buf is place to set the bits, runs is the array of b&w run
  * lengths (white then black), erun is the last run in the array, and
@@ -186,7 +186,7 @@ extern const cf_tab_ent_t cf_black_table[];
                                         goto eoflab;                           \
                                 BitsAvail = (n); /* pad with zeros */          \
                         } else {                                               \
-                                BitAcc |= ((unsigned)bitmap[*cp++])            \
+                                BitAcc |= ((unsigned)bitmap[*cp++ & 0xff])     \
                                           << BitsAvail;                        \
                                 BitsAvail += 8;                                \
                         }                                                      \
@@ -202,7 +202,7 @@ extern const cf_tab_ent_t cf_black_table[];
                                         goto eoflab;                           \
                                 BitsAvail = (n); /* pad with zeros */          \
                         } else {                                               \
-                                BitAcc |= ((unsigned)bitmap[*cp++])            \
+                                BitAcc |= ((unsigned)bitmap[*cp++ & 0xff])     \
                                           << BitsAvail;                        \
                                 if((BitsAvail += 8) < (n)) {                   \
                                         if(EndOfData()) {                      \
@@ -211,8 +211,8 @@ extern const cf_tab_ent_t cf_black_table[];
                                                 BitsAvail =                    \
                                                     (n); /* pad with zeros */  \
                                         } else {                               \
-                                                BitAcc |=                      \
-                                                    ((unsigned)bitmap[*cp++])  \
+                                                BitAcc |= ((unsigned)          \
+                                                    bitmap[*cp++ & 0xff])      \
                                                     << BitsAvail;              \
                                                 BitsAvail += 8;                \
                                         }                                      \
