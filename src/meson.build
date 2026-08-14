@@ -10,7 +10,17 @@ libfaxtiff_lib = static_library('faxtiff',
     'fax3sm.c',
   ],
   include_directories : [src_inc, inc_lib],
+  install : true,
   pic : false,
+)
+
+install_headers('../include/libfaxtiff.h')
+
+install_headers(
+  '../include/libfaxtiff/config.h',
+  '../include/libfaxtiff/defs.h',
+  '../include/libfaxtiff/libfaxtiff.h',
+  subdir : 'libfaxtiff',
 )
 
 libfaxtiff_dep = declare_dependency(
