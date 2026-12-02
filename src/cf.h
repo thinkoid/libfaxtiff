@@ -20,7 +20,7 @@
 
 #include <libfaxtiff/libfaxtiff.h>
 
-#include "fax3.h" /* ssize_t, cf_fill_fn_t, cf_tab_ent_t */
+#include "fax3.h" /* cf_fill_fn_t, cf_tab_ent_t */
 
 /* ------------------------------------------------------------------ */
 /* Public-API aliases                                                  */
@@ -53,12 +53,15 @@ typedef faxtiff_fill_t    cf_fill_t;
 
 typedef enum {
         CF_LOG_WARNING,
-        CF_LOG_ERROR,
+        CF_LOG_ERROR
 } cf_log_level_t;
 
 /* Emit a diagnostic to stderr. */
 void cf_log(cf_log_level_t level, const char *module, const char *fmt, ...)
-    __attribute__((format(printf, 3, 4)));
+#if defined(__GNUC__) || defined(__clang__)
+    __attribute__((format(printf, 3, 4)))
+#endif
+    ;
 
 /* ------------------------------------------------------------------ */
 /* Encoding tag — tracks 1D/2D row alternation for G3-2D              */
@@ -76,7 +79,7 @@ typedef enum { G3_1D, G3_2D } Ttag;
 typedef struct cf_ctx_s {
         /* --- geometry (set at init, immutable during encode/decode) --- */
         unsigned rowpixels; /* pixels per row                            */
-        ssize_t rowbytes;  /* bytes per row = ceil(rowpixels/8)         */
+        ptrdiff_t rowbytes; /* bytes per row = ceil(rowpixels/8)         */
 
         /* --- mode (set at init) --- */
         int rw_mode;           /* 0 = decode, 1 = encode                */
@@ -108,7 +111,7 @@ typedef struct cf_ctx_s {
 
         /* --- shared per-call I/O cursor (decode and encode) --- */
         char *rawcp; /* current position in raw buffer                    */
-        ssize_t rawcc; /* bytes remaining in raw buffer                   */
+        ptrdiff_t rawcc; /* bytes remaining in raw buffer                 */
 
         /* --- encode-side output tracking --- */
         char *enc_buf_start; /* base of encode output buffer              */
@@ -204,13 +207,13 @@ size_t cfc_bytes_written(const cf_ctx_t *ctx);
 
 int cfd_setup(cf_ctx_t *sp);
 int cfd_pre(cf_ctx_t *sp, unsigned short s);
-int cfd_line_1d(cf_ctx_t *sp, char *buf, ssize_t occ, unsigned short s);
-int cfd_line_2d(cf_ctx_t *sp, char *buf, ssize_t occ, unsigned short s);
-int cfd_line_g4(cf_ctx_t *sp, char *buf, ssize_t occ, unsigned short s);
+int cfd_line_1d(cf_ctx_t *sp, char *buf, ptrdiff_t occ, unsigned short s);
+int cfd_line_2d(cf_ctx_t *sp, char *buf, ptrdiff_t occ, unsigned short s);
+int cfd_line_g4(cf_ctx_t *sp, char *buf, ptrdiff_t occ, unsigned short s);
 int cfc_pre(cf_ctx_t *sp, unsigned short s);
-int cfc_line_g3(cf_ctx_t *sp, const char *bp, ssize_t cc, unsigned short s);
+int cfc_line_g3(cf_ctx_t *sp, const char *bp, ptrdiff_t cc, unsigned short s);
 int cfc_post_g3(cf_ctx_t *sp);
-int cfc_line_g4(cf_ctx_t *sp, const char *bp, ssize_t cc, unsigned short s);
+int cfc_line_g4(cf_ctx_t *sp, const char *bp, ptrdiff_t cc, unsigned short s);
 int cfc_post_g4(cf_ctx_t *sp);
 
 #endif /* CF_H */

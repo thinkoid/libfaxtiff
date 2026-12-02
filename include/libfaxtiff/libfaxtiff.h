@@ -18,7 +18,7 @@
 typedef enum {
         FAXTIFF_VARIANT_G3_1D = 0,
         FAXTIFF_VARIANT_G3_2D,
-        FAXTIFF_VARIANT_G4,
+        FAXTIFF_VARIANT_G4
 } faxtiff_variant_t;
 
 /*
@@ -26,7 +26,7 @@ typedef enum {
  */
 typedef enum {
         FAXTIFF_FILL_MSB2LSB = 1,    /* most-significant bit first (default) */
-        FAXTIFF_FILL_LSB2MSB = 2,    /* least-significant bit first */
+        FAXTIFF_FILL_LSB2MSB = 2     /* least-significant bit first */
 } faxtiff_fill_t;
 
 /*

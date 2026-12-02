@@ -38,7 +38,6 @@
 #include "cf.h"
 #include "t4.h"
 #include <assert.h>
-#include <inttypes.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -101,7 +100,7 @@
                 sp->bit = BitsAvail;                                           \
                 sp->data = BitAcc;                                             \
                 sp->EOLcnt = EOLcnt;                                           \
-                sp->rawcc -= (ssize_t)(cp - sp->rawcp);                        \
+                sp->rawcc -= (ptrdiff_t)(cp - sp->rawcp);                      \
                 sp->rawcp = cp;                                                \
         } while(0)
 
@@ -139,7 +138,7 @@ static void cfd_unexpected(const char *module, unsigned line, unsigned a0)
 {
         cf_log(
             CF_LOG_ERROR, module,
-            "Bad code word at row %" PRIu32 " (x %" PRIu32 ")", line, a0);
+            "Bad code word at row %u (x %u)", line, a0);
 }
 #define unexpected(table, a0)                                                  \
         do {                                                                   \
@@ -151,8 +150,7 @@ static void cfd_extension(const char *module, unsigned line, unsigned a0)
 {
         cf_log(
             CF_LOG_ERROR, module,
-            "Uncompressed data (not supported) at row %" PRIu32 " (x %" PRIu32
-            ")",
+            "Uncompressed data (not supported) at row %u (x %u)",
             line, a0);
 }
 #define extension(a0) cfd_extension(module, sp->line, a0)
@@ -162,7 +160,7 @@ cfd_bad_length(const char *module, unsigned line, unsigned a0, unsigned lastx)
 {
         cf_log(
             CF_LOG_WARNING, module,
-            "%s at row %" PRIu32 " (got %" PRIu32 ", expected %" PRIu32 ")",
+            "%s at row %u (got %u, expected %u)",
             a0 < lastx ? "Premature EOL" : "Line length mismatch", line, a0,
             lastx);
 }
@@ -176,7 +174,7 @@ static void cfd_premature_eof(const char *module, unsigned line, unsigned a0)
 {
         cf_log(
             CF_LOG_WARNING, module,
-            "Premature EOF at row %" PRIu32 " (x %" PRIu32 ")", line, a0);
+            "Premature EOF at row %u (x %u)", line, a0);
 }
 #define prematureEOF(a0)                                                       \
         do {                                                                   \
@@ -188,8 +186,7 @@ static void cfd_try_g3_no_eol(const char *module, unsigned line, unsigned a0)
 {
         cf_log(
             CF_LOG_WARNING, module,
-            "G3 data without EOL at row %" PRIu32 " (x %" PRIu32
-            "); please check result",
+            "G3 data without EOL at row %u (x %u); please check result",
             line, a0);
 }
 #define tryG3WithoutEOL(a0) cfd_try_g3_no_eol(module, sp->line, a0)
@@ -231,7 +228,7 @@ static int CheckReachedCounters(cf_ctx_t *sp, const char *module)
  * @param s number of planes (ignored)
  * @returns 1 for success, -1 in case of error
  */
-int cfd_line_1d(cf_ctx_t *sp, char *buf, ssize_t occ, unsigned short s)
+int cfd_line_1d(cf_ctx_t *sp, char *buf, ptrdiff_t occ, unsigned short s)
 {
         DECLARE_STATE("cfd_line_1d");
         (void)s;
@@ -252,9 +249,9 @@ RETRY_WITHOUT_EOL_1D:
                 pa = thisrun;
 #ifdef FAX3_DEBUG
                 printf(
-                    "\nBitAcc=%08" PRIX32 ", BitsAvail = %d\n", BitAcc,
+                    "\nBitAcc=%08X, BitsAvail = %d\n", (unsigned)BitAcc,
                     BitsAvail);
-                printf("-------------------- %" PRIu32 "\n", sp->line);
+                printf("-------------------- %u\n", (unsigned)sp->line);
                 fflush(stdout);
 #endif
                 SYNC_EOL(EOF1D, RETRY_WITHOUT_EOL_1D);
@@ -285,7 +282,7 @@ RETRY_WITHOUT_EOL_1D:
 /*
  * Decode the requested amount of G3 2D-encoded data.
  */
-int cfd_line_2d(cf_ctx_t *sp, char *buf, ssize_t occ, unsigned short s)
+int cfd_line_2d(cf_ctx_t *sp, char *buf, ptrdiff_t occ, unsigned short s)
 {
         DECLARE_STATE_2D("cfd_line_2d");
         int is1D; /* current line is 1d/2d-encoded */
@@ -306,8 +303,8 @@ RETRY_WITHOUT_EOL_2D:
                 pa = thisrun = sp->curruns;
 #ifdef FAX3_DEBUG
                 printf(
-                    "\nBitAcc=%08" PRIX32 ", BitsAvail = %d EOLcnt = %d",
-                    BitAcc, BitsAvail, EOLcnt);
+                    "\nBitAcc=%08X, BitsAvail = %d EOLcnt = %d",
+                    (unsigned)BitAcc, BitsAvail, EOLcnt);
 #endif
                 SYNC_EOL(EOF2D, RETRY_WITHOUT_EOL_2D);
                 NeedBits8(1, EOF2D);
@@ -315,8 +312,8 @@ RETRY_WITHOUT_EOL_2D:
                 ClrBits(1);
 #ifdef FAX3_DEBUG
                 printf(
-                    " %s\n-------------------- %" PRIu32 "\n",
-                    is1D ? "1D" : "2D", sp->line);
+                    " %s\n-------------------- %u\n",
+                    is1D ? "1D" : "2D", (unsigned)sp->line);
                 fflush(stdout);
 #endif
                 pb = sp->refruns;
@@ -347,16 +344,22 @@ RETRY_WITHOUT_EOL_2D:
 /* SWAP is also used by cfd_line_g4 below; #undef SWAP follows that function */
 
 #define FILL(n, cp)                                                            \
-        for(int ifill = 0; ifill < (n); ++ifill) {                         \
-                (cp)[ifill] = 0xff;                                            \
-        }                                                                      \
-        (cp) += (n);
+        do {                                                                   \
+                int ifill;                                                     \
+                for(ifill = 0; ifill < (n); ++ifill) {                         \
+                        (cp)[ifill] = (char)0xff;                              \
+                }                                                              \
+                (cp) += (n);                                                   \
+        } while(0)
 
 #define ZERO(n, cp)                                                            \
-        for(int izero = 0; izero < (n); ++izero) {                         \
-                (cp)[izero] = 0;                                               \
-        }                                                                      \
-        (cp) += (n);
+        do {                                                                   \
+                int izero;                                                     \
+                for(izero = 0; izero < (n); ++izero) {                         \
+                        (cp)[izero] = 0;                                       \
+                }                                                              \
+                (cp) += (n);                                                   \
+        } while(0)
 
 /*
  * Bit-fill a row according to the white/black
@@ -477,7 +480,7 @@ int cfd_setup(cf_ctx_t *sp)
 {
         static const char module[] = "cfd_setup";
         int needsRefLine;
-        ssize_t rowbytes = sp->rowbytes;
+        ptrdiff_t rowbytes = sp->rowbytes;
         unsigned rowpixels = sp->rowpixels;
 
         needsRefLine =
@@ -586,7 +589,7 @@ static int cfc_put_bits(cf_ctx_t *sp, unsigned int bits, unsigned int length)
         {                                                                      \
                 int t;                                                         \
                 printf(                                                        \
-                    "%08" PRIX32 "/%-2d: %s%5d\t", data, bit,                  \
+                    "%08X/%-2d: %s%5d\t", (unsigned)data, bit,                 \
                     DEBUG_COLOR(what), len);                                   \
                 for(t = length - 1; t >= 0; t--)                               \
                         putchar(code & (1 << t) ? '1' : '0');                  \
@@ -751,7 +754,7 @@ static const unsigned char oneruns[256] = {
  * table.  The ``base'' of the bit string is supplied
  * along with the start+end bit indices.
  */
-static inline int find0span(const char *bp, int bs, int be)
+static int find0span(const char *bp, int bs, int be)
 {
         int bits = be - bs;
         int n, span;
@@ -812,7 +815,7 @@ static inline int find0span(const char *bp, int bs, int be)
         return (span);
 }
 
-static inline int find1span(const char *bp, int bs, int be)
+static int find1span(const char *bp, int bs, int be)
 {
         int bits = be - bs;
         int n, span;
@@ -998,7 +1001,7 @@ static int cfc_line_2d(
 /*
  * Encode a buffer of pixels.
  */
-int cfc_line_g3(cf_ctx_t *sp, const char *bp, ssize_t cc, unsigned short s)
+int cfc_line_g3(cf_ctx_t *sp, const char *bp, ptrdiff_t cc, unsigned short s)
 {
         static const char module[] = "cfc_line_g3";
         (void)s;
@@ -1052,9 +1055,10 @@ int cfc_post_g3(cf_ctx_t *sp)
 /* Group 4 (T.6) decoder                                               */
 /* ------------------------------------------------------------------ */
 
-int cfd_line_g4(cf_ctx_t *sp, char *buf, ssize_t occ, unsigned short s)
+int cfd_line_g4(cf_ctx_t *sp, char *buf, ptrdiff_t occ, unsigned short s)
 {
         DECLARE_STATE_2D("cfd_line_g4");
+        int start;
         (void)s;
         if(occ % sp->rowbytes) {
                 cf_log(
@@ -1065,7 +1069,7 @@ int cfd_line_g4(cf_ctx_t *sp, char *buf, ssize_t occ, unsigned short s)
         if(CheckReachedCounters(sp, module))
                 return -1;
         CACHE_STATE();
-        int start = sp->line;
+        start = sp->line;
         while(occ > 0) {
                 a0 = 0;
                 RunLength = 0;
@@ -1099,7 +1103,7 @@ int cfd_line_g4(cf_ctx_t *sp, char *buf, ssize_t occ, unsigned short s)
 /* Group 4 (T.6) encoder                                               */
 /* ------------------------------------------------------------------ */
 
-int cfc_line_g4(cf_ctx_t *sp, const char *bp, ssize_t cc, unsigned short s)
+int cfc_line_g4(cf_ctx_t *sp, const char *bp, ptrdiff_t cc, unsigned short s)
 {
         static const char module[] = "cfc_line_g4";
         (void)s;

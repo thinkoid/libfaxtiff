@@ -75,8 +75,17 @@ static void usage(void)
 int main(int argc, char **argv)
 {
         int opt_raw = 0;
-
         int opt;
+        const char *opt_input;
+        const char *opt_output;
+        FILE *fin;
+        FILE *fout;
+        cf_file_hdr_buf_t buf;
+        cf_file_hdr_t hdr;
+        char *enc;
+        struct faxtiff_params_t p;
+        struct faxtiff_buffer_t *out;
+
         while ((opt = getopt(argc, argv, "r")) != -1) {
                 switch (opt) {
                 case 'r': opt_raw = 1; break;
@@ -85,20 +94,18 @@ int main(int argc, char **argv)
         }
 
         if (optind >= argc) usage();
-        const char *opt_input  = argv[optind++];
-        const char *opt_output = (optind < argc) ? argv[optind] : 0;
+        opt_input  = argv[optind++];
+        opt_output = (optind < argc) ? argv[optind] : 0;
 
         /* Open and read input */
-        FILE *fin = (0 == strcmp(opt_input, "-")) ? stdin
-                                                  : fopen(opt_input, "rb");
+        fin = (0 == strcmp(opt_input, "-")) ? stdin
+                                            : fopen(opt_input, "rb");
         if (0 == fin)
                 die2("cannot open input", opt_input);
 
-        cf_file_hdr_buf_t buf;
         if (fread(buf, sizeof buf, 1, fin) != 1)
                 die("failed to read header");
 
-        cf_file_hdr_t hdr;
         if (!cf_file_hdr_read(buf, &hdr)) {
                 fprintf(stderr, "cfd: not a .cfax file or unsupported version\n");
                 exit(1);
@@ -114,33 +121,31 @@ int main(int argc, char **argv)
             hdr.fill_order == CF_FILE_FILL_LSB2MSB ? "lsb" : "msb",
             (unsigned)hdr.data_bytes);
 
-        char *enc = malloc(hdr.data_bytes);
+        enc = malloc(hdr.data_bytes);
         if (0 == enc) die("out of memory");
         if (fread(enc, 1, hdr.data_bytes, fin) != hdr.data_bytes)
                 die("truncated encoded data");
         if (fin != stdin) fclose(fin);
 
         /* Build params from header */
-        struct faxtiff_params_t p = {
-            .variant      = (faxtiff_variant_t)hdr.variant,
-            .columns      = (int)hdr.width,
-            .rows         = (int)hdr.height,
-            .fill         = (faxtiff_fill_t)hdr.fill_order,
-            .maxk         = hdr.maxk ? hdr.maxk : 2,
-            .end_of_line  = !(hdr.mode_flags & CF_FILE_MODE_NOEOL),
-            .end_of_block = !(hdr.mode_flags & CF_FILE_MODE_NOEOFB),
-        };
+        p.variant      = (faxtiff_variant_t)hdr.variant;
+        p.columns      = (int)hdr.width;
+        p.rows         = (int)hdr.height;
+        p.fill         = (faxtiff_fill_t)hdr.fill_order;
+        p.maxk         = hdr.maxk ? hdr.maxk : 2;
+        p.end_of_line  = !(hdr.mode_flags & CF_FILE_MODE_NOEOL);
+        p.end_of_block = !(hdr.mode_flags & CF_FILE_MODE_NOEOFB);
 
-        struct faxtiff_buffer_t *out = faxtiff_decode(enc, hdr.data_bytes, &p);
+        out = faxtiff_decode(enc, hdr.data_bytes, &p);
         free(enc);
 
         if (0 == out)
                 die("decoding failed");
 
         /* Write output */
-        FILE *fout = (0 == opt_output || 0 == strcmp(opt_output, "-"))
-                         ? stdout
-                         : fopen(opt_output, "wb");
+        fout = (0 == opt_output || 0 == strcmp(opt_output, "-"))
+                   ? stdout
+                   : fopen(opt_output, "wb");
         if (0 == fout)
                 die2("cannot open output", opt_output);
 

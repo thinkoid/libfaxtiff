@@ -13,7 +13,7 @@ struct test_t {
 
 static struct test_t *g_test = 0;
 
-static inline void
+static void
 summarize_test(void)
 {
         const struct test_t *p = g_test;
@@ -30,7 +30,7 @@ summarize_test(void)
         fflush(stdout);
 }
 
-static inline void
+static void
 make_test(struct test_t *p, const char *name)
 {
         p->passed = p->failed = p->warned = 0;
@@ -40,41 +40,34 @@ make_test(struct test_t *p, const char *name)
         printf("# Starting test suite: %s\n", name);
 }
 
-#define TEST_DETAIL(t, expr, line, fmt, ...)                            \
+#define TEST_DETAIL(t, expr, line, msg)                                 \
         do {                                                            \
                 if (!(expr)) {                                          \
                         printf("# FAIL [%s:%d]\n#   Expression: %s\n",  \
                                (t)->name, line, #expr);                 \
-                        if (fmt && fmt[0]) {                            \
-                                printf("#   ");                         \
-                                printf(fmt, ##__VA_ARGS__);             \
-                                printf("\n");                           \
-                        }                                               \
+                        if ((msg) && (msg)[0])                          \
+                                printf("#   %s\n", (msg));              \
                         printf("\n");                                   \
                         ++(t)->failed;                                  \
                 } else {                                                \
                         ++(t)->passed;                                  \
                 }                                                       \
-        } while(0)
+        } while (0)
 
-#define WARN_DETAIL(t, expr, line, fmt, ...)                           \
+#define WARN_DETAIL(t, expr, line, msg)                                \
         do {                                                           \
                 if (!(expr)) {                                         \
                         printf("# WARN [%s:%d]\n#   Expression: %s\n", \
                                (t)->name, line, #expr);                \
-                        if (fmt && fmt[0]) {                           \
-                                printf("#   ");                        \
-                                printf(fmt, ##__VA_ARGS__);            \
-                                printf("\n");                          \
-                        }                                              \
+                        if ((msg) && (msg)[0])                         \
+                                printf("#   %s\n", (msg));             \
                         printf("\n");                                  \
                         ++(t)->warned;                                 \
                 }                                                      \
         } while (0)
 
-/* These allow the message to be optional */
-#define TEST(t, expr, ...) TEST_DETAIL(t, expr, __LINE__, "" __VA_ARGS__)
-#define WARN(t, expr, ...) WARN_DETAIL(t, expr, __LINE__, "" __VA_ARGS__)
+#define TEST(t, expr, msg) TEST_DETAIL(t, expr, __LINE__, msg)
+#define WARN(t, expr, msg) WARN_DETAIL(t, expr, __LINE__, msg)
 
 #define NOTE(x)                       \
         do {                          \
@@ -90,14 +83,15 @@ make_test(struct test_t *p, const char *name)
                 printf("\n");         \
         } while (0)
 
-static inline void
+static void
 dump_buffer(const char *buf, size_t n)
 {
+        size_t i;
         printf("## buffer dump:\n## ");
-        for(size_t i = 0; i < n; i++) {
+        for (i = 0; i < n; i++) {
                 if (i && 0 == i % 16)
                         printf("\n## ");
-                printf(" %02X ", ((unsigned char *)buf)[i]);
+                printf(" %02X ", ((const unsigned char *)buf)[i]);
         }
         printf("\n## \n");
 }

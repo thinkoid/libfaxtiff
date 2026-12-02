@@ -26,7 +26,6 @@
 #define _FAX3_
 
 #include <stddef.h>
-#include <sys/types.h> /* ssize_t */
 
 /* ------------------------------------------------------------------ */
 /* libtiff compatibility shim                                          */

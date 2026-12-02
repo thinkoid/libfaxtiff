@@ -12,7 +12,6 @@
  *   Bit 1 = black, bit 0 = white (standard CCITT convention).
  */
 
-#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -43,15 +42,17 @@ static char *make_image(int columns, int rows, int pattern)
 {
         size_t rb  = rowbytes(columns);
         char  *img = calloc(1, rb * (size_t)rows);
+        int r;
+        size_t b;
         if (!img) { perror("calloc"); exit(1); }
 
-        for (int r = 0; r < rows; r++) {
+        for (r = 0; r < rows; r++) {
                 char *row = img + r * (ptrdiff_t)rb;
                 switch (pattern) {
                 case 0: memset(row, 0x00, rb); break;
                 case 1: memset(row, 0xFF, rb); break;
                 case 2:
-                        for (size_t b = 0; b < rb; b++)
+                        for (b = 0; b < rb; b++)
                                 row[b] = (char)((b & 1) ? 0x55 : 0xAA);
                         break;
                 case 3: memset(row, (r & 1) ? 0xFF : 0x00, rb); break;
@@ -85,19 +86,22 @@ roundtrip(const char *src, const struct faxtiff_params_t *params)
 {
         size_t rb  = rowbytes(params->columns);
         size_t len = rb * (size_t)params->rows;
+        struct faxtiff_buffer_t *enc;
+        struct faxtiff_buffer_t *dec;
+        int ok;
 
-        struct faxtiff_buffer_t *enc = faxtiff_encode(src, params);
+        enc = faxtiff_encode(src, params);
         if (!enc)
                 return 0;
 
-        struct faxtiff_buffer_t *dec = faxtiff_decode(enc->buf, enc->len, params);
+        dec = faxtiff_decode(enc->buf, enc->len, params);
         free(enc->buf);
         free(enc);
 
         if (!dec)
                 return 0;
 
-        int ok = (dec->len == len) && (0 == memcmp(src, dec->buf, len));
+        ok = (dec->len == len) && (0 == memcmp(src, dec->buf, len));
         free(dec->buf);
         free(dec);
         return ok;
@@ -110,9 +114,11 @@ roundtrip(const char *src, const struct faxtiff_params_t *params)
 static void
 test_g4_all_white(struct test_t *t)
 {
+        struct faxtiff_params_t p;
+        char *img;
         NOTE(("test_g4_all_white"));
-        struct faxtiff_params_t p = make_params(FAXTIFF_VARIANT_G4, 128, 16, 0, 1, FAXTIFF_FILL_MSB2LSB, 2);
-        char *img = make_image(p.columns, p.rows, 0);
+        p = make_params(FAXTIFF_VARIANT_G4, 128, 16, 0, 1, FAXTIFF_FILL_MSB2LSB, 2);
+        img = make_image(p.columns, p.rows, 0);
         TEST(t, roundtrip(img, &p), "G4 all-white 128x16");
         free(img);
 }
@@ -120,9 +126,11 @@ test_g4_all_white(struct test_t *t)
 static void
 test_g4_all_black(struct test_t *t)
 {
+        struct faxtiff_params_t p;
+        char *img;
         NOTE(("test_g4_all_black"));
-        struct faxtiff_params_t p = make_params(FAXTIFF_VARIANT_G4, 128, 16, 0, 1, FAXTIFF_FILL_MSB2LSB, 2);
-        char *img = make_image(p.columns, p.rows, 1);
+        p = make_params(FAXTIFF_VARIANT_G4, 128, 16, 0, 1, FAXTIFF_FILL_MSB2LSB, 2);
+        img = make_image(p.columns, p.rows, 1);
         TEST(t, roundtrip(img, &p), "G4 all-black 128x16");
         free(img);
 }
@@ -130,9 +138,11 @@ test_g4_all_black(struct test_t *t)
 static void
 test_g4_checkerboard(struct test_t *t)
 {
+        struct faxtiff_params_t p;
+        char *img;
         NOTE(("test_g4_checkerboard"));
-        struct faxtiff_params_t p = make_params(FAXTIFF_VARIANT_G4, 128, 16, 0, 1, FAXTIFF_FILL_MSB2LSB, 2);
-        char *img = make_image(p.columns, p.rows, 2);
+        p = make_params(FAXTIFF_VARIANT_G4, 128, 16, 0, 1, FAXTIFF_FILL_MSB2LSB, 2);
+        img = make_image(p.columns, p.rows, 2);
         TEST(t, roundtrip(img, &p), "G4 checkerboard 128x16");
         free(img);
 }
@@ -140,9 +150,11 @@ test_g4_checkerboard(struct test_t *t)
 static void
 test_g4_alternating_rows(struct test_t *t)
 {
+        struct faxtiff_params_t p;
+        char *img;
         NOTE(("test_g4_alternating_rows"));
-        struct faxtiff_params_t p = make_params(FAXTIFF_VARIANT_G4, 128, 16, 0, 1, FAXTIFF_FILL_MSB2LSB, 2);
-        char *img = make_image(p.columns, p.rows, 3);
+        p = make_params(FAXTIFF_VARIANT_G4, 128, 16, 0, 1, FAXTIFF_FILL_MSB2LSB, 2);
+        img = make_image(p.columns, p.rows, 3);
         TEST(t, roundtrip(img, &p), "G4 alternating rows 128x16");
         free(img);
 }
@@ -154,9 +166,11 @@ test_g4_alternating_rows(struct test_t *t)
 static void
 test_g3_1d_all_white(struct test_t *t)
 {
+        struct faxtiff_params_t p;
+        char *img;
         NOTE(("test_g3_1d_all_white"));
-        struct faxtiff_params_t p = make_params(FAXTIFF_VARIANT_G3_1D, 128, 8, 0, 0, FAXTIFF_FILL_MSB2LSB, 2);
-        char *img = make_image(p.columns, p.rows, 0);
+        p = make_params(FAXTIFF_VARIANT_G3_1D, 128, 8, 0, 0, FAXTIFF_FILL_MSB2LSB, 2);
+        img = make_image(p.columns, p.rows, 0);
         TEST(t, roundtrip(img, &p), "G3_1D all-white 128x8");
         free(img);
 }
@@ -164,9 +178,11 @@ test_g3_1d_all_white(struct test_t *t)
 static void
 test_g3_1d_checkerboard(struct test_t *t)
 {
+        struct faxtiff_params_t p;
+        char *img;
         NOTE(("test_g3_1d_checkerboard"));
-        struct faxtiff_params_t p = make_params(FAXTIFF_VARIANT_G3_1D, 128, 8, 0, 0, FAXTIFF_FILL_MSB2LSB, 2);
-        char *img = make_image(p.columns, p.rows, 2);
+        p = make_params(FAXTIFF_VARIANT_G3_1D, 128, 8, 0, 0, FAXTIFF_FILL_MSB2LSB, 2);
+        img = make_image(p.columns, p.rows, 2);
         TEST(t, roundtrip(img, &p), "G3_1D checkerboard 128x8");
         free(img);
 }
@@ -178,10 +194,12 @@ test_g3_1d_checkerboard(struct test_t *t)
 static void
 test_g3_2d_k2_all_white(struct test_t *t)
 {
+        struct faxtiff_params_t p;
+        char *img;
         NOTE(("test_g3_2d_k2_all_white"));
         /* G3_2D requires EOL in the stream */
-        struct faxtiff_params_t p = make_params(FAXTIFF_VARIANT_G3_2D, 128, 8, 1, 0, FAXTIFF_FILL_MSB2LSB, 2);
-        char *img = make_image(p.columns, p.rows, 0);
+        p = make_params(FAXTIFF_VARIANT_G3_2D, 128, 8, 1, 0, FAXTIFF_FILL_MSB2LSB, 2);
+        img = make_image(p.columns, p.rows, 0);
         TEST(t, roundtrip(img, &p), "G3_2D k=2 all-white 128x8");
         free(img);
 }
@@ -189,9 +207,11 @@ test_g3_2d_k2_all_white(struct test_t *t)
 static void
 test_g3_2d_k2_alternating_rows(struct test_t *t)
 {
+        struct faxtiff_params_t p;
+        char *img;
         NOTE(("test_g3_2d_k2_alternating_rows"));
-        struct faxtiff_params_t p = make_params(FAXTIFF_VARIANT_G3_2D, 128, 8, 1, 0, FAXTIFF_FILL_MSB2LSB, 2);
-        char *img = make_image(p.columns, p.rows, 3);
+        p = make_params(FAXTIFF_VARIANT_G3_2D, 128, 8, 1, 0, FAXTIFF_FILL_MSB2LSB, 2);
+        img = make_image(p.columns, p.rows, 3);
         TEST(t, roundtrip(img, &p), "G3_2D k=2 alternating rows 128x8");
         free(img);
 }
@@ -199,9 +219,11 @@ test_g3_2d_k2_alternating_rows(struct test_t *t)
 static void
 test_g3_2d_k4_checkerboard(struct test_t *t)
 {
+        struct faxtiff_params_t p;
+        char *img;
         NOTE(("test_g3_2d_k4_checkerboard"));
-        struct faxtiff_params_t p = make_params(FAXTIFF_VARIANT_G3_2D, 128, 8, 1, 0, FAXTIFF_FILL_MSB2LSB, 4);
-        char *img = make_image(p.columns, p.rows, 2);
+        p = make_params(FAXTIFF_VARIANT_G3_2D, 128, 8, 1, 0, FAXTIFF_FILL_MSB2LSB, 4);
+        img = make_image(p.columns, p.rows, 2);
         TEST(t, roundtrip(img, &p), "G3_2D k=4 checkerboard 128x8");
         free(img);
 }
@@ -213,9 +235,11 @@ test_g3_2d_k4_checkerboard(struct test_t *t)
 static void
 test_single_row(struct test_t *t)
 {
+        struct faxtiff_params_t p;
+        char *img;
         NOTE(("test_single_row"));
-        struct faxtiff_params_t p = make_params(FAXTIFF_VARIANT_G4, 64, 1, 0, 1, FAXTIFF_FILL_MSB2LSB, 2);
-        char *img = make_image(p.columns, p.rows, 2);
+        p = make_params(FAXTIFF_VARIANT_G4, 64, 1, 0, 1, FAXTIFF_FILL_MSB2LSB, 2);
+        img = make_image(p.columns, p.rows, 2);
         TEST(t, roundtrip(img, &p), "G4 single row 64x1");
         free(img);
 }
@@ -223,16 +247,21 @@ test_single_row(struct test_t *t)
 static void
 test_single_pixel_wide(struct test_t *t)
 {
-        NOTE(("test_single_pixel_wide"));
-        struct faxtiff_params_t p = make_params(FAXTIFF_VARIANT_G4, 1, 4, 0, 1, FAXTIFF_FILL_MSB2LSB, 2);
+        struct faxtiff_params_t p;
         /* alternating black/white rows packed into the top bit of each byte */
         char img[4] = { (char)0x00, (char)0x80, (char)0x00, (char)0x80 };
+        NOTE(("test_single_pixel_wide"));
+        p = make_params(FAXTIFF_VARIANT_G4, 1, 4, 0, 1, FAXTIFF_FILL_MSB2LSB, 2);
         TEST(t, roundtrip(img, &p), "G4 single-pixel-wide 1x4");
 }
 
 static void
 test_nonbyte_width(struct test_t *t)
 {
+        struct faxtiff_params_t p;
+        char *img;
+        size_t rb;
+        int r;
         /*
          * 13-pixel wide image: rowbytes=2, 3 padding bits at the end of each
          * row.  The codec operates on full rowbytes; we zero the padding bits
@@ -240,11 +269,11 @@ test_nonbyte_width(struct test_t *t)
          * zeroes padding) is exact.
          */
         NOTE(("test_nonbyte_width"));
-        struct faxtiff_params_t p = make_params(FAXTIFF_VARIANT_G4, 13, 8, 0, 1, FAXTIFF_FILL_MSB2LSB, 2);
-        char *img = make_image(p.columns, p.rows, 2);
+        p = make_params(FAXTIFF_VARIANT_G4, 13, 8, 0, 1, FAXTIFF_FILL_MSB2LSB, 2);
+        img = make_image(p.columns, p.rows, 2);
 
-        size_t rb = rowbytes(p.columns);
-        for (int r = 0; r < p.rows; r++) {
+        rb = rowbytes(p.columns);
+        for (r = 0; r < p.rows; r++) {
                 char *row = img + r * (ptrdiff_t)rb;
                 row[rb - 1] &= (char)0xF8; /* clear the 3 padding bits */
         }
@@ -256,10 +285,12 @@ test_nonbyte_width(struct test_t *t)
 static void
 test_large_image(struct test_t *t)
 {
-        /* A4 at 300 dpi: 2480 × 3508 — exercises run-array allocation */
+        struct faxtiff_params_t p;
+        char *img;
+        /* A4 at 300 dpi: 2480 x 3508 -- exercises run-array allocation */
         NOTE(("test_large_image: A4 300dpi all-white"));
-        struct faxtiff_params_t p = make_params(FAXTIFF_VARIANT_G4, 2480, 3508, 0, 1, FAXTIFF_FILL_MSB2LSB, 2);
-        char *img = make_image(p.columns, p.rows, 0);
+        p = make_params(FAXTIFF_VARIANT_G4, 2480, 3508, 0, 1, FAXTIFF_FILL_MSB2LSB, 2);
+        img = make_image(p.columns, p.rows, 0);
         TEST(t, roundtrip(img, &p), "G4 A4@300dpi all-white");
         free(img);
 }
@@ -271,11 +302,14 @@ test_large_image(struct test_t *t)
 static void
 test_g4_end_of_block_0_rejected(struct test_t *t)
 {
+        struct faxtiff_params_t p;
+        char *img;
+        struct faxtiff_buffer_t *enc;
         NOTE(("test_g4_end_of_block_0_rejected"));
-        struct faxtiff_params_t p = make_params(FAXTIFF_VARIANT_G4, 64, 4, 0, 0, FAXTIFF_FILL_MSB2LSB, 2);
-        char *img = make_image(p.columns, p.rows, 0);
+        p = make_params(FAXTIFF_VARIANT_G4, 64, 4, 0, 0, FAXTIFF_FILL_MSB2LSB, 2);
+        img = make_image(p.columns, p.rows, 0);
         /* cfc must return 0 for this unsupported combination */
-        struct faxtiff_buffer_t *enc = faxtiff_encode(img, &p);
+        enc = faxtiff_encode(img, &p);
         TEST(t, enc == 0, "G4 end_of_block=0 rejected by cfc");
         if (enc) { free(enc->buf); free(enc); }
         free(img);
@@ -284,17 +318,21 @@ test_g4_end_of_block_0_rejected(struct test_t *t)
 static void
 test_g3_2d_end_of_line_0_rejected(struct test_t *t)
 {
+        struct faxtiff_params_t p;
+        char *img;
+        struct faxtiff_buffer_t *enc;
+        struct faxtiff_buffer_t *dec;
         NOTE(("test_g3_2d_end_of_line_0_rejected"));
         /* Without EOLs there is no per-row tag bit: the stream decodes to
          * wrong pixels with no error.  Both directions must reject it. */
-        struct faxtiff_params_t p = make_params(FAXTIFF_VARIANT_G3_2D, 64, 4, 0, 0, FAXTIFF_FILL_MSB2LSB, 2);
-        char *img = make_image(p.columns, p.rows, 0);
+        p = make_params(FAXTIFF_VARIANT_G3_2D, 64, 4, 0, 0, FAXTIFF_FILL_MSB2LSB, 2);
+        img = make_image(p.columns, p.rows, 0);
 
-        struct faxtiff_buffer_t *enc = faxtiff_encode(img, &p);
+        enc = faxtiff_encode(img, &p);
         TEST(t, enc == 0, "G3_2D end_of_line=0 rejected by encode");
         if (enc) { free(enc->buf); free(enc); }
 
-        struct faxtiff_buffer_t *dec = faxtiff_decode(img, rowbytes(p.columns) * (size_t)p.rows, &p);
+        dec = faxtiff_decode(img, rowbytes(p.columns) * (size_t)p.rows, &p);
         TEST(t, dec == 0, "G3_2D end_of_line=0 rejected by decode");
         if (dec) { free(dec->buf); free(dec); }
 

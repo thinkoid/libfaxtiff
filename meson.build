@@ -2,6 +2,7 @@ project('libfaxtiff', 'c',
   version : '0.1',
   license : 'libtiff',
   default_options : [
+    'c_std=c89',
     'warning_level=2',
     'werror=false',
   ],

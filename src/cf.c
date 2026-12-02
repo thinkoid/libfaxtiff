@@ -109,7 +109,7 @@ cf_ctx_t *cf_init(
 
         sp->variant = variant;
         sp->rowpixels = width;
-        sp->rowbytes = (ssize_t)((width + 7) / 8);
+        sp->rowbytes = (ptrdiff_t)((width + 7) / 8);
         sp->mode = mode_flags;
         sp->fill = cf_fill_runs;
 
@@ -162,7 +162,7 @@ int cfd_begin(cf_ctx_t *sp, const char *src, size_t srclen)
 {
         assert(sp);
         sp->rawcp = (char *)src; /* cast away const: cursor advances but bytes are never modified */
-        sp->rawcc = (ssize_t)srclen;
+        sp->rawcc = (ptrdiff_t)srclen;
 
         /* Reset per-strip counters */
         sp->eofReachedCount = 0;
@@ -174,20 +174,20 @@ int cfd_begin(cf_ctx_t *sp, const char *src, size_t srclen)
 
 int cfd_line(cf_ctx_t *sp, char *dst, size_t dstlen)
 {
+        int ret;
         assert(sp);
         if(sp->rawcc <= 0)
                 return 0; /* clean end of input */
 
-        int ret;
         switch(sp->variant) {
         case CF_G3_2D:
-                ret = cfd_line_2d(sp, dst, (ssize_t)dstlen, 0);
+                ret = cfd_line_2d(sp, dst, (ptrdiff_t)dstlen, 0);
                 break;
         case CF_G4:
-                ret = cfd_line_g4(sp, dst, (ssize_t)dstlen, 0);
+                ret = cfd_line_g4(sp, dst, (ptrdiff_t)dstlen, 0);
                 break;
         default: /* CF_G3_1D */
-                ret = cfd_line_1d(sp, dst, (ssize_t)dstlen, 0);
+                ret = cfd_line_1d(sp, dst, (ptrdiff_t)dstlen, 0);
                 break;
         }
         /* sp->line is incremented by the cfd_line_* / cfd_line_g4 functions
@@ -203,7 +203,7 @@ int cfc_begin(cf_ctx_t *sp, char *dst, size_t dstlen)
 {
         assert(sp);
         sp->rawcp = dst;
-        sp->rawcc = (ssize_t)dstlen;
+        sp->rawcc = (ptrdiff_t)dstlen;
         sp->enc_buf_start = dst;
         sp->enc_buf_len = dstlen;
 
@@ -212,14 +212,14 @@ int cfc_begin(cf_ctx_t *sp, char *dst, size_t dstlen)
 
 int cfc_line(cf_ctx_t *sp, const char *src, size_t srclen)
 {
-        assert(sp);
         int ret;
+        assert(sp);
         switch(sp->variant) {
         case CF_G4:
-                ret = cfc_line_g4(sp, src, (ssize_t)srclen, 0);
+                ret = cfc_line_g4(sp, src, (ptrdiff_t)srclen, 0);
                 break;
         default:
-                ret = cfc_line_g3(sp, src, (ssize_t)srclen, 0);
+                ret = cfc_line_g3(sp, src, (ptrdiff_t)srclen, 0);
                 break;
         }
         sp->line++;
@@ -228,8 +228,8 @@ int cfc_line(cf_ctx_t *sp, const char *src, size_t srclen)
 
 int cfc_end(cf_ctx_t *sp)
 {
-        assert(sp);
         int ret;
+        assert(sp);
         switch(sp->variant) {
         case CF_G4:
                 ret = cfc_post_g4(sp);

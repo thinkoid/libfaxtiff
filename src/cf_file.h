@@ -86,10 +86,10 @@ typedef struct {
 } cf_file_hdr_t;
 
 /* ------------------------------------------------------------------ */
-/* Serialization helpers (static inline; no separate .c required)     */
+/* Serialization helpers (static; no separate .c required)            */
 /* ------------------------------------------------------------------ */
 
-static inline void cf__put_u32be(unsigned char *dst, unsigned v)
+static void cf__put_u32be(unsigned char *dst, unsigned v)
 {
         dst[0] = (unsigned char)(v >> 24);
         dst[1] = (unsigned char)(v >> 16);
@@ -97,7 +97,7 @@ static inline void cf__put_u32be(unsigned char *dst, unsigned v)
         dst[3] = (unsigned char)(v      );
 }
 
-static inline unsigned cf__get_u32be(const unsigned char *src)
+static unsigned cf__get_u32be(const unsigned char *src)
 {
         return ((unsigned)src[0] << 24) | ((unsigned)src[1] << 16) |
                ((unsigned)src[2] <<  8) |  (unsigned)src[3];
@@ -106,8 +106,8 @@ static inline unsigned cf__get_u32be(const unsigned char *src)
 /*
  * Serialize hdr into buf.  Always writes exactly CF_FILE_HDR_SIZE bytes.
  */
-static inline void cf_file_hdr_write(cf_file_hdr_buf_t buf,
-                                     const cf_file_hdr_t *hdr)
+static void cf_file_hdr_write(cf_file_hdr_buf_t buf,
+                              const cf_file_hdr_t *hdr)
 {
         memset(buf, 0, CF_FILE_HDR_SIZE);
         buf[CF_FILE_OFF_MAGIC + 0] = CF_FILE_MAGIC_0;
@@ -129,8 +129,8 @@ static inline void cf_file_hdr_write(cf_file_hdr_buf_t buf,
  * Deserialize buf into hdr.  Returns 0 if the magic is wrong or the
  * version is unsupported, 1 on success.
  */
-static inline int cf_file_hdr_read(const cf_file_hdr_buf_t buf,
-                                   cf_file_hdr_t *hdr)
+static int cf_file_hdr_read(const cf_file_hdr_buf_t buf,
+                            cf_file_hdr_t *hdr)
 {
         if(buf[CF_FILE_OFF_MAGIC + 0] != CF_FILE_MAGIC_0 ||
            buf[CF_FILE_OFF_MAGIC + 1] != CF_FILE_MAGIC_1 ||

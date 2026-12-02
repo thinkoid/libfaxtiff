@@ -1,6 +1,6 @@
 # -*- mode: meson; -*-
 
-test_args = ['-Wno-format-zero-length']
+test_args = ['-Wno-unused-function']
 
 exe = executable('test_roundtrip',
   files('test_roundtrip.c'),
